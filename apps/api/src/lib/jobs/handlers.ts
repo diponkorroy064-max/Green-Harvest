@@ -1,0 +1,25 @@
+import { logger } from '../logger.js';
+import type { JobHandler, JobName, JobPayloadMap } from './types.js';
+
+type UnknownJobHandler = (payload: unknown) => Promise<void> | void;
+
+const registry = new Map<JobName, UnknownJobHandler>();
+
+export function registerJobHandler<K extends JobName>(name: K, handler: JobHandler<K>): void {
+  registry.set(name, (payload: unknown) => handler(payload as JobPayloadMap[K]));
+}
+
+export async function executeJob<K extends JobName>(
+  name: K,
+  payload: JobPayloadMap[K],
+): Promise<void> {
+  const handler = registry.get(name);
+  if (!handler) {
+    throw new Error(`No job handler registered for "${name}"`);
+  }
+  await handler(payload);
+}
+
+registerJobHandler('test.echo', (payload) => {
+  logger.info({ jobName: 'test.echo', message: payload.message }, 'Executed test.echo job');
+});

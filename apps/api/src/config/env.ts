@@ -10,6 +10,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   DATABASE_URL: z.string().trim().min(1, 'DATABASE_URL is required'),
   REDIS_URL: z.string().trim().min(1, 'REDIS_URL is required'),
+  QUEUE_DRIVER: z.enum(['bullmq', 'inline']).default('bullmq'),
   CORS_ORIGINS: z
     .string()
     .trim()
@@ -23,6 +24,11 @@ const envSchema = z.object({
     .refine((origins) => origins.length > 0, 'CORS_ORIGINS must include at least one origin'),
   COMMISSION_PERCENT: z.coerce.number().min(0).max(100).default(10),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  SMTP_HOST: z.string().trim().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_USER: z.string().trim().default(''),
+  SMTP_PASS: z.string().trim().default(''),
+  SMTP_FROM: z.string().trim().min(1).default('Green Harvest <no-reply@greenharvest.local>'),
 });
 
 export type Env = z.infer<typeof envSchema>;
