@@ -1,7 +1,14 @@
 import { Router, type Request, type Router as ExpressRouter } from 'express';
+import { requireAuth } from '../../middleware/auth.js';
 import { createRedisRateLimiter } from '../../middleware/rate-limit.js';
 import { validate } from '../../middleware/validate.js';
-import { requestOtpController, verifyOtpController } from './auth.controller.js';
+import {
+  logoutController,
+  meController,
+  refreshController,
+  requestOtpController,
+  verifyOtpController,
+} from './auth.controller.js';
 import { requestOtpSchema, verifyOtpSchema } from './auth.schema.js';
 
 function getEmailRateLimitKey(req: Request): string | undefined {
@@ -53,6 +60,14 @@ const verifyOtpEmailLimiter = createRedisRateLimiter({
   message: 'Too many verification attempts for this email. Please try again later.',
 });
 
+const refreshIpLimiter = createRedisRateLimiter({
+  prefix: 'auth:refresh:ip',
+  windowSeconds: 15 * 60,
+  maxRequests: 60,
+  keyGenerator: getIpRateLimitKey,
+  message: 'Too many refresh requests from this IP. Please try again later.',
+});
+
 export const authRouter: ExpressRouter = Router();
 
 authRouter.post(
@@ -70,3 +85,7 @@ authRouter.post(
   verifyOtpEmailLimiter,
   verifyOtpController,
 );
+
+authRouter.post('/refresh', refreshIpLimiter, refreshController);
+authRouter.post('/logout', logoutController);
+authRouter.get('/me', requireAuth, meController);

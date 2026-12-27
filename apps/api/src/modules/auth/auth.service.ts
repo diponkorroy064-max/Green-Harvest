@@ -1,6 +1,12 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { UserRole } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
+import {
+  REFRESH_TOKEN_TTL_SECONDS,
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+} from '../../lib/jwt.js';
 import { renderLoginOtpEmail, sendTemplateMail } from '../../lib/mailer/index.js';
 import { prisma } from '../../lib/prisma.js';
 import { redis } from '../../lib/redis.js';
@@ -24,6 +30,11 @@ export interface AuthUserSummary {
   isActive: boolean;
 }
 
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
 export interface RequestOtpResult {
   message: string;
   expiresInSeconds: number;
@@ -33,6 +44,12 @@ export interface RequestOtpResult {
 export interface VerifyOtpResult {
   user: AuthUserSummary;
   isNewUser: boolean;
+  tokens: AuthTokens;
+}
+
+export interface RefreshSessionResult {
+  user: AuthUserSummary;
+  tokens: AuthTokens;
 }
 
 function getOtpKey(email: string): string {
@@ -41,6 +58,14 @@ function getOtpKey(email: string): string {
 
 function getCooldownKey(email: string): string {
   return `auth:otp:cooldown:${email}`;
+}
+
+function getRefreshTokenKey(jti: string): string {
+  return `auth:refresh:${jti}`;
+}
+
+function getRefreshFamilyKey(familyId: string): string {
+  return `auth:refresh:family:${familyId}`;
 }
 
 function generateSixDigitOtp(): string {
@@ -80,6 +105,37 @@ function parseStoredOtpRecord(raw: string): StoredOtpRecord | null {
   } catch {
     return null;
   }
+}
+
+async function issueSessionTokens(
+  user: AuthUserSummary,
+  existingFamilyId?: string,
+): Promise<AuthTokens> {
+  const jti = randomUUID();
+  const familyId = existingFamilyId ?? randomUUID();
+
+  const [accessToken, refreshToken] = await Promise.all([
+    signAccessToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    }),
+    signRefreshToken({
+      userId: user.id,
+      jti,
+      familyId,
+    }),
+  ]);
+
+  await redis.set(
+    getRefreshTokenKey(jti),
+    JSON.stringify({ userId: user.id, familyId }),
+    'EX',
+    REFRESH_TOKEN_TTL_SECONDS,
+  );
+  await redis.set(getRefreshFamilyKey(familyId), jti, 'EX', REFRESH_TOKEN_TTL_SECONDS);
+
+  return { accessToken, refreshToken };
 }
 
 export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResult> {
@@ -217,9 +273,12 @@ export async function verifyOtp(input: VerifyOtpInput): Promise<VerifyOtpResult>
       );
     }
 
+    const tokens = await issueSessionTokens(existingUser);
+
     return {
       user: existingUser,
       isNewUser: false,
+      tokens,
     };
   }
 
@@ -260,8 +319,91 @@ export async function verifyOtp(input: VerifyOtpInput): Promise<VerifyOtpResult>
     },
   });
 
+  const tokens = await issueSessionTokens(createdUser);
+
   return {
     user: createdUser,
     isNewUser: true,
+    tokens,
   };
+}
+
+export async function refreshSession(refreshToken: string): Promise<RefreshSessionResult> {
+  let payload: { userId: string; jti: string; familyId: string };
+  try {
+    payload = await verifyRefreshToken(refreshToken);
+  } catch {
+    throw AppError.unauthorized('Refresh token is invalid or expired');
+  }
+
+  const refreshKey = getRefreshTokenKey(payload.jti);
+  const deletedCount = await redis.del(refreshKey);
+
+  if (deletedCount === 0) {
+    // Possible token reuse: revoke the active token in this family as well.
+    const familyKey = getRefreshFamilyKey(payload.familyId);
+    const activeJti = await redis.get(familyKey);
+    if (activeJti) {
+      await redis.del(getRefreshTokenKey(activeJti), familyKey);
+    }
+    throw AppError.unauthorized('Refresh token is invalid, expired, or already used');
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.userId },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      isActive: true,
+    },
+  });
+
+  if (!user || !user.isActive) {
+    await redis.del(getRefreshFamilyKey(payload.familyId));
+    throw AppError.unauthorized('Account is no longer active');
+  }
+
+  const tokens = await issueSessionTokens(user, payload.familyId);
+
+  return { user, tokens };
+}
+
+export async function logoutSession(refreshToken: string | undefined): Promise<void> {
+  if (!refreshToken) {
+    return;
+  }
+
+  try {
+    const payload = await verifyRefreshToken(refreshToken);
+    const familyKey = getRefreshFamilyKey(payload.familyId);
+    const activeJti = await redis.get(familyKey);
+    const keysToDelete = [getRefreshTokenKey(payload.jti), familyKey];
+    if (activeJti && activeJti !== payload.jti) {
+      keysToDelete.push(getRefreshTokenKey(activeJti));
+    }
+    await redis.del(...keysToDelete);
+  } catch {
+    // Ignore invalid/expired token on logout; cookies are still cleared by the controller.
+  }
+}
+
+export async function getCurrentUser(userId: string): Promise<AuthUserSummary> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      role: true,
+      isActive: true,
+    },
+  });
+
+  if (!user || !user.isActive) {
+    throw AppError.unauthorized('User not found or inactive');
+  }
+
+  return user;
 }

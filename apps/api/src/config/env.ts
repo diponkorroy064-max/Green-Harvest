@@ -29,6 +29,19 @@ const envSchema = z.object({
   SMTP_USER: z.string().trim().default(''),
   SMTP_PASS: z.string().trim().default(''),
   SMTP_FROM: z.string().trim().min(1).default('Green Harvest <no-reply@greenharvest.local>'),
+  JWT_ACCESS_SECRET: z.string().trim().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  JWT_REFRESH_SECRET: z
+    .string()
+    .trim()
+    .min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  JWT_ACCESS_SECRET: z
+    .string()
+    .trim()
+    .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  JWT_REFRESH_SECRET: z
+    .string()
+    .trim()
+    .min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
 });
 
 export type Env = z.infer<typeof envSchema>;
