@@ -15,6 +15,9 @@ out/
 .vercel/
 *.tsbuildinfo
 
+# Generated code
+apps/api/src/generated/
+
 # Logs & diagnostics
 logs/
 *.log

@@ -1,0 +1,48 @@
+import path from 'node:path';
+import dotenv from 'dotenv';
+import { z } from 'zod';
+
+dotenv.config({ quiet: true });
+dotenv.config({ path: path.resolve(process.cwd(), '../../.env'), quiet: true });
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  DATABASE_URL: z.string().trim().min(1, 'DATABASE_URL is required'),
+  REDIS_URL: z.string().trim().min(1, 'REDIS_URL is required'),
+  CORS_ORIGINS: z
+    .string()
+    .trim()
+    .min(1, 'CORS_ORIGINS is required')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter((origin) => origin.length > 0),
+    )
+    .refine((origins) => origins.length > 0, 'CORS_ORIGINS must include at least one origin'),
+  COMMISSION_PERCENT: z.coerce.number().min(0).max(100).default(10),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+function loadEnv(rawEnv: NodeJS.ProcessEnv): Env {
+  const result = envSchema.safeParse(rawEnv);
+
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => {
+        const key = issue.path.length > 0 ? issue.path.join('.') : 'ENV';
+        return `  - ${key}: ${issue.message}`;
+      })
+      .join('\n');
+
+    console.error(`Startup failed — invalid or missing environment variables:\n${details}`);
+    process.exit(1);
+  }
+
+  return result.data;
+}
+
+export const env: Env = loadEnv(process.env);
