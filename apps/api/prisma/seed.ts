@@ -3,7 +3,12 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import dotenv from 'dotenv';
-import { PrismaClient, ProductStatus, UserRole } from '../src/generated/prisma/client.js';
+import {
+  FarmerApprovalStatus,
+  PrismaClient,
+  ProductStatus,
+  UserRole,
+} from '../src/generated/prisma/client.js';
 
 dotenv.config({ quiet: true });
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env'), quiet: true });
@@ -58,6 +63,7 @@ const CATEGORIES: readonly SeedCategory[] = [
 const FARMER_1_EMAIL = 'farmer1@greenharvest.demo';
 const FARMER_2_EMAIL = 'farmer2@greenharvest.demo';
 const CONSUMER_EMAIL = 'consumer@greenharvest.demo';
+const DEMO_ADMIN_EMAIL = 'demo-admin@greenharvest.demo';
 
 const PRODUCTS: readonly SeedProduct[] = [
   {
@@ -302,6 +308,23 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
     },
   });
 
+  await prisma.user.upsert({
+    where: { email: DEMO_ADMIN_EMAIL },
+    update: {
+      name: 'Demo Admin (Read-Only)',
+      role: UserRole.ADMIN,
+      isActive: true,
+    },
+    create: {
+      email: DEMO_ADMIN_EMAIL,
+      phone: '+8801700000005',
+      passwordHash: hashSeedPassword('DemoAdmin123!', 'seed-demo-admin-salt'),
+      name: 'Demo Admin (Read-Only)',
+      role: UserRole.ADMIN,
+      isActive: true,
+    },
+  });
+
   const farmer1 = await prisma.user.upsert({
     where: { email: FARMER_1_EMAIL },
     update: {
@@ -326,6 +349,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       bio: 'Family-run orchard and vegetable farm in Rajshahi.',
       district: 'Rajshahi',
       payoutAccountDetails: 'bKash: 01700000002',
+      status: FarmerApprovalStatus.APPROVED,
       isVerified: true,
     },
     create: {
@@ -334,6 +358,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       bio: 'Family-run orchard and vegetable farm in Rajshahi.',
       district: 'Rajshahi',
       payoutAccountDetails: 'bKash: 01700000002',
+      status: FarmerApprovalStatus.APPROVED,
       isVerified: true,
     },
   });
@@ -362,6 +387,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       bio: 'Sustainable vegetables, lentils, dairy, and raw honey.',
       district: 'Bogura',
       payoutAccountDetails: 'bKash: 01700000003',
+      status: FarmerApprovalStatus.APPROVED,
       isVerified: true,
     },
     create: {
@@ -370,6 +396,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       bio: 'Sustainable vegetables, lentils, dairy, and raw honey.',
       district: 'Bogura',
       payoutAccountDetails: 'bKash: 01700000003',
+      status: FarmerApprovalStatus.APPROVED,
       isVerified: true,
     },
   });

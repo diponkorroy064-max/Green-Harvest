@@ -1,4 +1,6 @@
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { isDemoAccountEmail } from '../../config/demo.js';
+import { env } from '../../config/env.js';
 import type { UserRole } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
 import {
@@ -86,6 +88,15 @@ function verifyOtpHash(code: string, salt: string, expectedHash: string): boolea
   return timingSafeEqual(actualBuf, expectedBuf);
 }
 
+function verifyDemoOtp(code: string, expectedOtp: string): boolean {
+  const actualBuf = Buffer.from(code, 'utf8');
+  const expectedBuf = Buffer.from(expectedOtp, 'utf8');
+  if (actualBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return timingSafeEqual(actualBuf, expectedBuf);
+}
+
 function parseStoredOtpRecord(raw: string): StoredOtpRecord | null {
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -140,6 +151,24 @@ async function issueSessionTokens(
 
 export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResult> {
   const { email, locale } = input;
+
+  if (env.DEMO_MODE && isDemoAccountEmail(email)) {
+    const demoUser = await prisma.user.findUnique({
+      where: { email },
+      select: { isActive: true },
+    });
+
+    if (!demoUser || !demoUser.isActive) {
+      throw AppError.forbidden('Demo account is not available');
+    }
+
+    return {
+      message: 'Demo mode enabled — use DEMO_OTP to verify',
+      expiresInSeconds: OTP_TTL_SECONDS,
+      cooldownSeconds: OTP_COOLDOWN_SECONDS,
+    };
+  }
+
   const otpKey = getOtpKey(email);
   const cooldownKey = getCooldownKey(email);
 
@@ -195,6 +224,35 @@ export async function requestOtp(input: RequestOtpInput): Promise<RequestOtpResu
 
 export async function verifyOtp(input: VerifyOtpInput): Promise<VerifyOtpResult> {
   const { email, code, name, role, phone } = input;
+
+  if (env.DEMO_MODE && isDemoAccountEmail(email)) {
+    if (!verifyDemoOtp(code, env.DEMO_OTP)) {
+      throw new AppError(400, 'OTP_INVALID', 'Invalid verification code');
+    }
+
+    const demoUser = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        isActive: true,
+      },
+    });
+
+    if (!demoUser || !demoUser.isActive) {
+      throw AppError.forbidden('Demo account is not available');
+    }
+
+    const tokens = await issueSessionTokens(demoUser);
+    return {
+      user: demoUser,
+      isNewUser: false,
+      tokens,
+    };
+  }
+
   const otpKey = getOtpKey(email);
 
   const rawRecord = await redis.get(otpKey);

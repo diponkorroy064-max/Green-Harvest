@@ -13,6 +13,12 @@ enum UserRole {
   ADMIN
 }
 
+enum FarmerApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum ProductStatus {
   PENDING
   APPROVED
@@ -62,19 +68,22 @@ model User {
 }
 
 model FarmerProfile {
-  id                   String   @id @default(cuid())
-  userId               String   @unique
+  id                   String               @id @default(cuid())
+  userId               String               @unique
   farmName             String
   bio                  String?
   district             String
   payoutAccountDetails String?
-  isVerified           Boolean  @default(false)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  status               FarmerApprovalStatus @default(PENDING)
+  rejectionReason      String?
+  isVerified           Boolean              @default(false)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([district])
+  @@index([status])
   @@index([isVerified])
 }
 
@@ -120,12 +129,14 @@ model Category {
   name      String
   nameBn    String
   slug      String   @unique
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   products Product[]
 
   @@index([name])
+  @@index([isActive])
 }
 
 model Product {
@@ -139,6 +150,7 @@ model Product {
   unitPrice       Decimal       @db.Decimal(10, 2)
   unit            String
   stockQuantity   Decimal       @db.Decimal(10, 3)
+  grade           String        @default("A")
   harvestDate     DateTime      @db.Date
   shelfLifeDays   Int
   status          ProductStatus @default(PENDING)

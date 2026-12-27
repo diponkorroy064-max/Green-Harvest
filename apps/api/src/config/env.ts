@@ -34,14 +34,19 @@ const envSchema = z.object({
     .string()
     .trim()
     .min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
-  JWT_ACCESS_SECRET: z
+  DEMO_MODE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  DEMO_OTP: z
     .string()
     .trim()
-    .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
-  JWT_REFRESH_SECRET: z
-    .string()
-    .trim()
-    .min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+    .regex(/^\d{6}$/, 'DEMO_OTP must be a 6-digit numeric code')
+    .default('123456'),
+  CLOUDINARY_CLOUD_NAME: z.string().trim().default(''),
+  CLOUDINARY_API_KEY: z.string().trim().default(''),
+  CLOUDINARY_API_SECRET: z.string().trim().default(''),
+  CLOUDINARY_FOLDER: z.string().trim().min(1).default('green-harvest/products'),
 });
 
 export type Env = z.infer<typeof envSchema>;

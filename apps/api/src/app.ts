@@ -4,9 +4,14 @@ import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { verifyAllowedOrigin } from './middleware/csrf-origin.js';
+import { blockDemoAdminWrites } from './middleware/demo-readonly.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFoundHandler } from './middleware/not-found.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { categoriesRouter } from './modules/categories/categories.routes.js';
+import { citiesRouter } from './modules/cities/cities.routes.js';
+import { farmersRouter } from './modules/farmers/farmers.routes.js';
+import { productsRouter } from './modules/products/products.routes.js';
 
 export function createApp(): Express {
   const app: Express = express();
@@ -23,12 +28,17 @@ export function createApp(): Express {
   app.use(cookieParser());
   app.use(express.json());
   app.use(verifyAllowedOrigin);
+  app.use(blockDemoAdminWrites);
 
   app.get('/api/health', (_req: Request, res: Response): void => {
     res.status(200).json({ status: 'ok' });
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/cities', citiesRouter);
+  app.use('/api/categories', categoriesRouter);
+  app.use('/api/farmers', farmersRouter);
+  app.use('/api/products', productsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

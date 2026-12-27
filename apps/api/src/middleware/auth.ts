@@ -1,8 +1,11 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { isDemoAdminEmail } from '../config/demo.js';
 import type { UserRole } from '../generated/prisma/client.js';
 import { AppError } from '../lib/app-error.js';
 import { ACCESS_COOKIE_NAME, readCookie } from '../lib/cookies.js';
 import { verifyAccessToken } from '../lib/jwt.js';
+
+const READ_ONLY_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export const requireAuth: RequestHandler = async (
   req: Request,
@@ -22,6 +25,12 @@ export const requireAuth: RequestHandler = async (
       email: payload.email,
       role: payload.role,
     };
+
+    if (isDemoAdminEmail(payload.email) && !READ_ONLY_METHODS.has(req.method.toUpperCase())) {
+      next(AppError.forbidden('Demo admin account is read-only'));
+      return;
+    }
+
     next();
   } catch {
     next(AppError.unauthorized('Invalid or expired access token'));
