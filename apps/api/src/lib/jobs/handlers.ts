@@ -1,5 +1,9 @@
 import { logger } from '../logger.js';
-import { renderOrderPlacedEmail, sendTemplateMail } from '../mailer/index.js';
+import {
+  renderOrderPlacedEmail,
+  renderOrderStatusChangedEmail,
+  sendTemplateMail,
+} from '../mailer/index.js';
 import type { JobHandler, JobName, JobPayloadMap } from './types.js';
 
 type UnknownJobHandler = (payload: unknown) => Promise<void> | void;
@@ -33,6 +37,18 @@ registerJobHandler('order.placed', async (payload) => {
     cityName: payload.cityName,
     totalAmount: payload.totalAmount,
     itemCount: payload.itemCount,
+  });
+  await sendTemplateMail(payload.to, template);
+});
+
+registerJobHandler('order.statusChanged', async (payload) => {
+  const template = renderOrderStatusChangedEmail({
+    locale: payload.locale,
+    orderNumber: payload.orderNumber,
+    recipientName: payload.recipientName,
+    previousStatus: payload.previousStatus,
+    newStatus: payload.newStatus,
+    ...(payload.note !== undefined ? { note: payload.note } : {}),
   });
   await sendTemplateMail(payload.to, template);
 });

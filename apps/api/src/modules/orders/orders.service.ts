@@ -5,13 +5,27 @@ import {
   PaymentMethod,
   Prisma,
   ProductStatus,
+  type UserRole,
 } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
 import { enqueue } from '../../lib/jobs/index.js';
 import type { MailLocale } from '../../lib/mailer/index.js';
 import { prisma } from '../../lib/prisma.js';
 import { invalidateCatalogCache, isProductUnexpired } from '../catalog/catalog.service.js';
-import type { CreateOrderInput } from './orders.schema.js';
+import type {
+  CancelOrderInput,
+  CreateOrderInput,
+  ListOrdersQuery,
+  UpdateOrderStatusInput,
+} from './orders.schema.js';
+
+export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+  [OrderStatus.CONFIRMED]: [OrderStatus.COLLECTED, OrderStatus.CANCELLED],
+  [OrderStatus.COLLECTED]: [OrderStatus.DELIVERED],
+  [OrderStatus.DELIVERED]: [],
+  [OrderStatus.CANCELLED]: [],
+};
 
 export interface OrderItemDto {
   id: string;
@@ -24,6 +38,15 @@ export interface OrderItemDto {
   commissionRate: string;
   commissionAmount: string;
   lineTotal: string;
+}
+
+export interface OrderStatusHistoryDto {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  changedById: string;
+  note: string | null;
+  createdAt: Date;
 }
 
 export interface OrderDto {
@@ -39,14 +62,32 @@ export interface OrderDto {
   deliveryFee: string;
   totalAmount: string;
   items: OrderItemDto[];
-  statusHistory: Array<{
+  statusHistory: OrderStatusHistoryDto[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface AdminOrderDto extends OrderDto {
+  consumer: {
     id: string;
-    fromStatus: OrderStatus | null;
-    toStatus: OrderStatus;
-    changedById: string;
-    note: string | null;
-    createdAt: Date;
-  }>;
+    name: string;
+    email: string;
+  };
+}
+
+export interface FarmerOrderDto {
+  id: string;
+  orderNumber: string;
+  cityId: string;
+  cityName: string;
+  cityNameBn: string;
+  status: OrderStatus;
+  paymentMethod: PaymentMethod;
+  items: OrderItemDto[];
+  farmerSubtotal: string;
+  farmerCommissionTotal: string;
+  farmerNetEarnings: string;
+  statusHistory: OrderStatusHistoryDto[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,6 +95,16 @@ export interface OrderDto {
 export interface CreateOrderResult {
   order: OrderDto;
   idempotentReplay: boolean;
+}
+
+export interface PaginatedOrdersResult<T> {
+  items: T[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 const ORDER_INCLUDE = {
@@ -85,9 +136,39 @@ const ORDER_INCLUDE = {
   },
 } as const;
 
+const ADMIN_ORDER_INCLUDE = {
+  ...ORDER_INCLUDE,
+  consumer: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+} as const;
+
 type OrderWithRelations = Prisma.OrderGetPayload<{
   include: typeof ORDER_INCLUDE;
 }>;
+
+type AdminOrderRow = Prisma.OrderGetPayload<{
+  include: typeof ADMIN_ORDER_INCLUDE;
+}>;
+
+function mapOrderItem(item: OrderWithRelations['items'][number]): OrderItemDto {
+  return {
+    id: item.id,
+    productId: item.productId,
+    farmerId: item.farmerId,
+    payoutId: item.payoutId,
+    productTitleSnapshot: item.productTitleSnapshot,
+    quantity: item.quantity.toFixed(3),
+    unitPrice: item.unitPrice.toFixed(2),
+    commissionRate: item.commissionRate.toFixed(2),
+    commissionAmount: item.commissionAmount.toFixed(2),
+    lineTotal: item.lineTotal.toFixed(2),
+  };
+}
 
 function toOrderDto(order: OrderWithRelations): OrderDto {
   return {
@@ -102,21 +183,17 @@ function toOrderDto(order: OrderWithRelations): OrderDto {
     subtotal: order.subtotal.toFixed(2),
     deliveryFee: order.deliveryFee.toFixed(2),
     totalAmount: order.totalAmount.toFixed(2),
-    items: order.items.map((item) => ({
-      id: item.id,
-      productId: item.productId,
-      farmerId: item.farmerId,
-      payoutId: item.payoutId,
-      productTitleSnapshot: item.productTitleSnapshot,
-      quantity: item.quantity.toFixed(3),
-      unitPrice: item.unitPrice.toFixed(2),
-      commissionRate: item.commissionRate.toFixed(2),
-      commissionAmount: item.commissionAmount.toFixed(2),
-      lineTotal: item.lineTotal.toFixed(2),
-    })),
+    items: order.items.map(mapOrderItem),
     statusHistory: order.statusHistory,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
+  };
+}
+
+function toAdminOrderDto(order: AdminOrderRow): AdminOrderDto {
+  return {
+    ...toOrderDto(order),
+    consumer: order.consumer,
   };
 }
 
@@ -139,6 +216,10 @@ function aggregateAndSortItems(
   return [...byProductId.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([productId, quantity]) => ({ productId, quantity }));
+}
+
+export function isTransitionAllowed(from: OrderStatus, to: OrderStatus): boolean {
+  return ALLOWED_ORDER_TRANSITIONS[from].includes(to);
 }
 
 export async function createOrder(
@@ -268,7 +349,6 @@ export async function createOrder(
           );
         }
 
-        // Atomic conditional stock decrement prevents overselling under concurrency
         const stockUpdate = await tx.product.updateMany({
           where: {
             id: product.id,
@@ -354,7 +434,6 @@ export async function createOrder(
 
   const orderDto = toOrderDto(createdOrder);
 
-  // Side effects run strictly after transaction commit
   await invalidateCatalogCache();
   await enqueue('order.placed', {
     to: consumer.email,
@@ -369,5 +448,414 @@ export async function createOrder(
   return {
     order: orderDto,
     idempotentReplay: false,
+  };
+}
+
+async function applyOrderStatusTransition(params: {
+  orderId: string;
+  actorId: string;
+  actorRole: 'ADMIN' | 'CONSUMER';
+  targetStatus: OrderStatus;
+  note?: string;
+  locale: MailLocale;
+}): Promise<OrderDto> {
+  const { orderId, actorId, actorRole, targetStatus, note, locale } = params;
+
+  const existing = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      orderNumber: true,
+      consumerId: true,
+      status: true,
+      consumer: {
+        select: {
+          name: true,
+          email: true,
+        },
+      },
+      items: {
+        orderBy: { productId: 'asc' },
+        select: {
+          productId: true,
+          quantity: true,
+        },
+      },
+    },
+  });
+
+  if (!existing) {
+    throw AppError.notFound('Order not found');
+  }
+
+  if (actorRole === 'CONSUMER') {
+    if (existing.consumerId !== actorId) {
+      throw AppError.notFound('Order not found');
+    }
+    if (targetStatus !== OrderStatus.CANCELLED || existing.status !== OrderStatus.PENDING) {
+      throw AppError.conflict(
+        `Consumers can only cancel PENDING orders (current status: ${existing.status})`,
+      );
+    }
+  } else if (!isTransitionAllowed(existing.status, targetStatus)) {
+    throw AppError.conflict(
+      `Invalid order status transition from ${existing.status} to ${targetStatus}`,
+    );
+  }
+
+  const previousStatus = existing.status;
+
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    // Atomic conditional update ensures stock is restored at most once even under concurrent cancels
+    const updated = await tx.order.updateMany({
+      where: {
+        id: existing.id,
+        status: previousStatus,
+      },
+      data: {
+        status: targetStatus,
+      },
+    });
+
+    if (updated.count === 0) {
+      throw AppError.conflict('Order status has already changed; transition is no longer valid');
+    }
+
+    if (targetStatus === OrderStatus.CANCELLED) {
+      for (const item of existing.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: {
+            stockQuantity: { increment: item.quantity },
+          },
+        });
+      }
+    }
+
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: existing.id,
+        fromStatus: previousStatus,
+        toStatus: targetStatus,
+        changedById: actorId,
+        ...(note !== undefined ? { note } : {}),
+      },
+    });
+
+    return tx.order.findUniqueOrThrow({
+      where: { id: existing.id },
+      include: ORDER_INCLUDE,
+    });
+  });
+
+  if (targetStatus === OrderStatus.CANCELLED) {
+    await invalidateCatalogCache();
+  }
+
+  await enqueue('order.statusChanged', {
+    to: existing.consumer.email,
+    locale,
+    orderNumber: existing.orderNumber,
+    recipientName: existing.consumer.name,
+    previousStatus,
+    newStatus: targetStatus,
+    ...(note !== undefined ? { note } : {}),
+  });
+
+  return toOrderDto(updatedOrder);
+}
+
+export async function adminUpdateOrderStatus(
+  orderId: string,
+  adminId: string,
+  input: UpdateOrderStatusInput,
+  locale: MailLocale = 'en',
+): Promise<OrderDto> {
+  return applyOrderStatusTransition({
+    orderId,
+    actorId: adminId,
+    actorRole: 'ADMIN',
+    targetStatus: input.status,
+    ...(input.note !== undefined ? { note: input.note } : {}),
+    locale,
+  });
+}
+
+export async function consumerCancelOrder(
+  orderId: string,
+  consumerId: string,
+  input: CancelOrderInput,
+  locale: MailLocale = 'en',
+): Promise<OrderDto> {
+  return applyOrderStatusTransition({
+    orderId,
+    actorId: consumerId,
+    actorRole: 'CONSUMER',
+    targetStatus: OrderStatus.CANCELLED,
+    ...(input.note !== undefined ? { note: input.note } : {}),
+    locale,
+  });
+}
+
+export async function listOrdersForRole(
+  userId: string,
+  role: UserRole,
+  query: ListOrdersQuery,
+): Promise<PaginatedOrdersResult<OrderDto | AdminOrderDto | FarmerOrderDto>> {
+  const skip = (query.page - 1) * query.limit;
+
+  if (role === 'ADMIN') {
+    const where: Prisma.OrderWhereInput = {
+      ...(query.status !== undefined ? { status: query.status } : {}),
+    };
+    const [total, orders] = await Promise.all([
+      prisma.order.count({ where }),
+      prisma.order.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: query.limit,
+        include: ADMIN_ORDER_INCLUDE,
+      }),
+    ]);
+
+    return {
+      items: orders.map(toAdminOrderDto),
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
+      },
+    };
+  }
+
+  if (role === 'CONSUMER') {
+    const where: Prisma.OrderWhereInput = {
+      consumerId: userId,
+      ...(query.status !== undefined ? { status: query.status } : {}),
+    };
+    const [total, orders] = await Promise.all([
+      prisma.order.count({ where }),
+      prisma.order.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: query.limit,
+        include: ORDER_INCLUDE,
+      }),
+    ]);
+
+    return {
+      items: orders.map(toOrderDto),
+      pagination: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
+      },
+    };
+  }
+
+  // FARMER: only orders containing at least one item belonging to this farmer,
+  // exposing ONLY this farmer's items and NO consumer email or private address.
+  const where: Prisma.OrderWhereInput = {
+    items: { some: { farmerId: userId } },
+    ...(query.status !== undefined ? { status: query.status } : {}),
+  };
+
+  const [total, orders] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: query.limit,
+      select: {
+        id: true,
+        orderNumber: true,
+        cityId: true,
+        status: true,
+        paymentMethod: true,
+        createdAt: true,
+        updatedAt: true,
+        city: {
+          select: {
+            name: true,
+            nameBn: true,
+          },
+        },
+        items: {
+          where: { farmerId: userId },
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            productId: true,
+            farmerId: true,
+            payoutId: true,
+            productTitleSnapshot: true,
+            quantity: true,
+            unitPrice: true,
+            commissionRate: true,
+            commissionAmount: true,
+            lineTotal: true,
+          },
+        },
+        statusHistory: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            fromStatus: true,
+            toStatus: true,
+            changedById: true,
+            note: true,
+            createdAt: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const items: FarmerOrderDto[] = orders.map((order) => {
+    let farmerSubtotal = new Prisma.Decimal(0);
+    let farmerCommissionTotal = new Prisma.Decimal(0);
+    for (const item of order.items) {
+      farmerSubtotal = farmerSubtotal.add(item.lineTotal);
+      farmerCommissionTotal = farmerCommissionTotal.add(item.commissionAmount);
+    }
+    const farmerNetEarnings = farmerSubtotal.sub(farmerCommissionTotal);
+
+    return {
+      id: order.id,
+      orderNumber: order.orderNumber,
+      cityId: order.cityId,
+      cityName: order.city.name,
+      cityNameBn: order.city.nameBn,
+      status: order.status,
+      paymentMethod: order.paymentMethod,
+      items: order.items.map(mapOrderItem),
+      farmerSubtotal: farmerSubtotal.toFixed(2),
+      farmerCommissionTotal: farmerCommissionTotal.toFixed(2),
+      farmerNetEarnings: farmerNetEarnings.toFixed(2),
+      statusHistory: order.statusHistory,
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+    };
+  });
+
+  return {
+    items,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
+    },
+  };
+}
+
+export async function getOrderDetailForRole(
+  orderId: string,
+  userId: string,
+  role: UserRole,
+): Promise<OrderDto | AdminOrderDto | FarmerOrderDto> {
+  if (role === 'ADMIN') {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: ADMIN_ORDER_INCLUDE,
+    });
+    if (!order) {
+      throw AppError.notFound('Order not found');
+    }
+    return toAdminOrderDto(order);
+  }
+
+  if (role === 'CONSUMER') {
+    const order = await prisma.order.findFirst({
+      where: { id: orderId, consumerId: userId },
+      include: ORDER_INCLUDE,
+    });
+    if (!order) {
+      throw AppError.notFound('Order not found');
+    }
+    return toOrderDto(order);
+  }
+
+  const order = await prisma.order.findFirst({
+    where: {
+      id: orderId,
+      items: { some: { farmerId: userId } },
+    },
+    select: {
+      id: true,
+      orderNumber: true,
+      cityId: true,
+      status: true,
+      paymentMethod: true,
+      createdAt: true,
+      updatedAt: true,
+      city: {
+        select: {
+          name: true,
+          nameBn: true,
+        },
+      },
+      items: {
+        where: { farmerId: userId },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          productId: true,
+          farmerId: true,
+          payoutId: true,
+          productTitleSnapshot: true,
+          quantity: true,
+          unitPrice: true,
+          commissionRate: true,
+          commissionAmount: true,
+          lineTotal: true,
+        },
+      },
+      statusHistory: {
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          fromStatus: true,
+          toStatus: true,
+          changedById: true,
+          note: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+
+  if (!order) {
+    throw AppError.notFound('Order not found');
+  }
+
+  let farmerSubtotal = new Prisma.Decimal(0);
+  let farmerCommissionTotal = new Prisma.Decimal(0);
+  for (const item of order.items) {
+    farmerSubtotal = farmerSubtotal.add(item.lineTotal);
+    farmerCommissionTotal = farmerCommissionTotal.add(item.commissionAmount);
+  }
+  const farmerNetEarnings = farmerSubtotal.sub(farmerCommissionTotal);
+
+  return {
+    id: order.id,
+    orderNumber: order.orderNumber,
+    cityId: order.cityId,
+    cityName: order.city.name,
+    cityNameBn: order.city.nameBn,
+    status: order.status,
+    paymentMethod: order.paymentMethod,
+    items: order.items.map(mapOrderItem),
+    farmerSubtotal: farmerSubtotal.toFixed(2),
+    farmerCommissionTotal: farmerCommissionTotal.toFixed(2),
+    farmerNetEarnings: farmerNetEarnings.toFixed(2),
+    statusHistory: order.statusHistory,
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
   };
 }

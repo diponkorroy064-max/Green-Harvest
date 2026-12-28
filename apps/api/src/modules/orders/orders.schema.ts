@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+export const orderIdParamsSchema = z.object({
+  id: z.string().trim().min(1, 'Order ID is required'),
+});
+
 export const orderItemInputSchema = z
   .object({
     productId: z.string().trim().min(1, 'Product ID is required'),
@@ -20,5 +24,30 @@ export const createOrderSchema = z
   })
   .strict();
 
+export const updateOrderStatusSchema = z
+  .object({
+    status: z.enum(['PENDING', 'CONFIRMED', 'COLLECTED', 'DELIVERED', 'CANCELLED']),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const cancelOrderSchema = z
+  .object({
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .optional()
+  .default({});
+
+export const listOrdersQuerySchema = z.object({
+  status: z.enum(['PENDING', 'CONFIRMED', 'COLLECTED', 'DELIVERED', 'CANCELLED']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export type OrderIdParams = z.infer<typeof orderIdParamsSchema>;
 export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>;
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;

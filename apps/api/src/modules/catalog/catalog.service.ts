@@ -48,6 +48,22 @@ export interface CatalogProductDto {
   createdAt: Date;
 }
 
+export interface CatalogReviewDto {
+  id: string;
+  rating: number;
+  comment: string | null;
+  consumerName: string;
+  createdAt: Date;
+}
+
+export interface CatalogProductDetailDto extends CatalogProductDto {
+  rating: {
+    average: number | null;
+    count: number;
+  };
+  reviews: CatalogReviewDto[];
+}
+
 export interface CatalogListResponse {
   items: CatalogProductDto[];
   pagination: {
@@ -300,13 +316,13 @@ export async function listCatalogProducts(query: CatalogListQuery): Promise<Cata
   return response;
 }
 
-export async function getCatalogProductById(productId: string): Promise<CatalogProductDto> {
+export async function getCatalogProductById(productId: string): Promise<CatalogProductDetailDto> {
   const version = await getCatalogCacheVersion();
   const cacheKey = `cache:catalog:v${version}:item:${productId}`;
 
   const cached = await redis.get(cacheKey);
   if (cached) {
-    return JSON.parse(cached) as CatalogProductDto;
+    return JSON.parse(cached) as CatalogProductDetailDto;
   }
 
   const product = await prisma.product.findFirst({
@@ -323,7 +339,44 @@ export async function getCatalogProductById(productId: string): Promise<CatalogP
     throw AppError.notFound('Product not found');
   }
 
-  const dto = toCatalogDto(product);
+  const [aggregate, reviewRows] = await Promise.all([
+    prisma.review.aggregate({
+      where: { productId: product.id },
+      _avg: { rating: true },
+      _count: { id: true },
+    }),
+    prisma.review.findMany({
+      where: { productId: product.id },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        rating: true,
+        comment: true,
+        createdAt: true,
+        consumer: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const dto: CatalogProductDetailDto = {
+    ...toCatalogDto(product),
+    rating: {
+      average: aggregate._avg.rating !== null ? Number(aggregate._avg.rating.toFixed(2)) : null,
+      count: aggregate._count.id,
+    },
+    reviews: reviewRows.map((row) => ({
+      id: row.id,
+      rating: row.rating,
+      comment: row.comment,
+      consumerName: row.consumer.name,
+      createdAt: row.createdAt,
+    })),
+  };
+
   await redis.set(cacheKey, JSON.stringify(dto), 'EX', CATALOG_CACHE_TTL_SECONDS);
   return dto;
 }

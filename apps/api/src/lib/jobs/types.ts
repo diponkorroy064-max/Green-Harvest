@@ -1,3 +1,4 @@
+import type { OrderStatus } from '../../generated/prisma/client.js';
 import type { MailLocale } from '../mailer/templates.js';
 
 export interface JobPayloadMap {
@@ -12,6 +13,15 @@ export interface JobPayloadMap {
     cityName: string;
     totalAmount: string;
     itemCount: number;
+  };
+  'order.statusChanged': {
+    to: string;
+    locale: MailLocale;
+    orderNumber: string;
+    recipientName: string;
+    previousStatus: OrderStatus;
+    newStatus: OrderStatus;
+    note?: string;
   };
 }
 

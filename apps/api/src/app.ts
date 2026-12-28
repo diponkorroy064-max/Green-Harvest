@@ -14,7 +14,9 @@ import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { citiesRouter } from './modules/cities/cities.routes.js';
 import { farmersRouter } from './modules/farmers/farmers.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
+import { payoutsRouter } from './modules/payouts/payouts.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
+import { reviewsRouter } from './modules/reviews/reviews.routes.js';
 
 export function createApp(): Express {
   const app: Express = express();
@@ -44,7 +46,9 @@ export function createApp(): Express {
   app.use('/api/categories', categoriesRouter);
   app.use('/api/farmers', farmersRouter);
   app.use('/api/orders', ordersRouter);
+  app.use('/api/payouts', payoutsRouter);
   app.use('/api/products', productsRouter);
+  app.use('/api/reviews', reviewsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
