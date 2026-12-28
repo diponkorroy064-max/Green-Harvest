@@ -1,0 +1,176 @@
+{
+  "Metadata": {
+    "title": "Green Harvest — Fresh Agricultural Produce Marketplace",
+    "description": "Direct farm-fresh produce from Bangladeshi farmers with Cash on Delivery across Dhaka, Rajshahi, and Chattogram."
+  },
+  "Common": {
+    "brandName": "Green Harvest",
+    "brandTagline": "From Bangladeshi farms straight to your kitchen",
+    "languageSwitcherLabel": "Switch language",
+    "loading": "Loading...",
+    "retry": "Try again",
+    "locales": {
+      "bn": "বাংলা",
+      "en": "EN"
+    },
+    "roles": {
+      "CONSUMER": "Consumer",
+      "FARMER": "Farmer",
+      "ADMIN": "Admin"
+    }
+  },
+  "Nav": {
+    "ariaLabel": "Main navigation",
+    "menuToggle": "Toggle navigation menu",
+    "catalog": "Catalog",
+    "cart": "Cart",
+    "dashboard": "Dashboard",
+    "signIn": "Sign in",
+    "register": "Register",
+    "signOut": "Sign out"
+  },
+  "Footer": {
+    "aboutTitle": "Green Harvest",
+    "aboutText": "A trusted commission marketplace connecting verified Bangladeshi farmers directly with consumers.",
+    "citiesTitle": "Delivery Cities",
+    "paymentTitle": "Payment Method",
+    "paymentText": "Pay when your produce arrives — 100% Cash on Delivery (COD).",
+    "copyright": "© 2026 Green Harvest. All rights reserved."
+  },
+  "Home": {
+    "badge": "Bangladesh Fresh Produce",
+    "title": "Direct from Farmers to Your Kitchen",
+    "description": "Order admin-approved fresh produce from verified farmers with Cash on Delivery across Dhaka, Rajshahi, and Chattogram.",
+    "primaryCta": "Sign in",
+    "secondaryCta": "Create Account",
+    "citiesLabel": "Delivery Cities",
+    "cities": {
+      "dhaka": "Dhaka",
+      "rajshahi": "Rajshahi",
+      "chattogram": "Chattogram"
+    },
+    "paymentBadge": "Cash on Delivery (COD)",
+    "features": {
+      "verifiedTitle": "Admin-Approved Listings",
+      "verifiedDesc": "Every farmer profile and produce listing is reviewed before going live.",
+      "freshTitle": "Freshness Guaranteed",
+      "freshDesc": "Listings track harvest date and shelf life so expired produce is never orderable.",
+      "codTitle": "Simple Cash on Delivery",
+      "codDesc": "Inspect your fresh produce at delivery and pay with Cash on Delivery."
+    }
+  },
+  "Auth": {
+    "loginTitle": "Sign in to Green Harvest",
+    "loginSubtitle": "Enter your email and we will send a 6-digit verification code.",
+    "registerTitle": "Create your account",
+    "registerSubtitle": "Register as a consumer or farmer with email OTP verification.",
+    "emailLabel": "Email address",
+    "emailPlaceholder": "you@example.com",
+    "nameLabel": "Full name",
+    "namePlaceholder": "Enter your full name",
+    "roleLabel": "Account role",
+    "roleConsumer": "Consumer — Order fresh produce",
+    "roleFarmer": "Farmer — List and sell produce",
+    "otpLabel": "6-digit OTP code",
+    "otpPlaceholder": "123456",
+    "otpSentNotice": "A 6-digit verification code has been sent to your email.",
+    "newAccountNotice": "No account found for this email yet. Enter your name and role to finish registering.",
+    "sendOtpButton": "Send OTP",
+    "verifyButton": "Verify & Continue",
+    "resendButton": "Resend code",
+    "resendWait": "Resend available in {seconds}s",
+    "changeEmailButton": "Change email",
+    "switchToRegisterPrompt": "New to Green Harvest?",
+    "switchToRegisterLink": "Register",
+    "switchToLoginPrompt": "Already have an account?",
+    "switchToLoginLink": "Sign in",
+    "genericError": "Something went wrong. Please try again."
+  },
+  "Dashboard": {
+    "welcome": "Welcome, {name}",
+    "consumerTitle": "Consumer Dashboard",
+    "consumerSubtitle": "Manage your orders, delivery addresses, and product reviews.",
+    "farmerTitle": "Farmer Dashboard",
+    "farmerSubtitle": "Manage your farm profile, produce listings, orders, and earnings.",
+    "adminTitle": "Admin Dashboard",
+    "adminSubtitle": "Review farmers and listings, manage order statuses, and issue payouts."
+  },
+  "Catalog": {
+    "sectionTitle": "Fresh Produce Marketplace",
+    "sectionSubtitle": "Pick your delivery city and browse approved, unexpired farm produce.",
+    "citySelectorLabel": "Select delivery city",
+    "allCities": "All Cities",
+    "deliveryFee": "Delivery ৳{fee}",
+    "categoryLabel": "Category",
+    "allCategories": "All Categories",
+    "searchLabel": "Search produce",
+    "searchPlaceholder": "Search mango, tomato, rice, honey...",
+    "searchButton": "Search",
+    "sortLabel": "Sort by",
+    "sortOptions": {
+      "newest": "Newest first",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
+      "freshness": "Freshest harvest"
+    },
+    "clearFilters": "Clear filters",
+    "resultsCount": "{count} products found",
+    "pricePerUnit": "৳{price} / {unit}",
+    "gradeLabel": "Grade: {grade}",
+    "stockLabel": "In stock: {stock} {unit}",
+    "harvestLabel": "Harvested: {date}",
+    "emptyTitle": "No produce found",
+    "emptyDescription": "Try switching delivery city, category, or search keywords.",
+    "errorTitle": "Could not load catalog",
+    "errorDescription": "Unable to reach the marketplace API right now. Please try again.",
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "pageIndicator": "Page {page} of {totalPages}"
+  },
+  "ProductDetail": {
+    "backToCatalog": "Back to catalog",
+    "gradeLabel": "Grade",
+    "harvestDateLabel": "Harvest date",
+    "freshnessLeftLabel": "Freshness left",
+    "daysLeft": "{days} days",
+    "freshnessToday": "Last day fresh",
+    "farmerLabel": "Farmer / Farm",
+    "districtLabel": "District",
+    "availableCitiesLabel": "Available in",
+    "stockAvailable": "In stock: {stock} {unit}",
+    "quantityLabel": "Quantity ({unit})",
+    "addToCart": "Add to Cart",
+    "addedToCart": "Added to cart",
+    "reviewsTitle": "Customer Reviews",
+    "averageRating": "Average rating: {average} / 5 ({count} reviews)",
+    "noReviewsTitle": "No reviews yet",
+    "noReviewsDescription": "Be the first to review this produce after delivery.",
+    "notFoundTitle": "Product not found",
+    "notFoundDescription": "This produce listing may have expired, sold out, or is no longer available."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The page or product you are looking for could not be found.",
+    "backHome": "Back to Home"
+  },
+  "Cart": {
+    "title": "Your Cart",
+    "subtitle": "Review your items and delivery city before placing a Cash on Delivery order.",
+    "emptyTitle": "Your cart is empty",
+    "emptyDescription": "Browse the marketplace to add fresh produce to your cart.",
+    "browseCatalog": "Browse Catalog",
+    "cityWarningTitle": "Some cart items are not sold in the selected city",
+    "cityWarningDescription": "Not available for delivery in {city}: {items}",
+    "viewCart": "Review Cart",
+    "removeUnavailable": "Remove unavailable items",
+    "unavailableInCity": "Unavailable in this city",
+    "remove": "Remove",
+    "clearCart": "Clear cart",
+    "subtotal": "Subtotal",
+    "deliveryFee": "Delivery fee",
+    "estimatedTotal": "Estimated Total (COD)",
+    "selectCityPrompt": "Select delivery city",
+    "decreaseQty": "Decrease quantity",
+    "increaseQty": "Increase quantity"
+  }
+}

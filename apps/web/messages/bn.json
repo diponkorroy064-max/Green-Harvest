@@ -1,0 +1,176 @@
+{
+  "Metadata": {
+    "title": "গ্রিন হারভেস্ট — তাজা কৃষিপণ্যের বাজার",
+    "description": "বাংলাদেশের কৃষকদের কাছ থেকে সরাসরি তাজা কৃষিপণ্য — ঢাকা, রাজশাহী ও চট্টগ্রামে ক্যাশ অন ডেলিভারি।"
+  },
+  "Common": {
+    "brandName": "গ্রিন হারভেস্ট",
+    "brandTagline": "কৃষকের মাঠ থেকে সরাসরি আপনার টেবিলে",
+    "languageSwitcherLabel": "ভাষা পরিবর্তন করুন",
+    "loading": "লোড হচ্ছে...",
+    "retry": "আবার চেষ্টা করুন",
+    "locales": {
+      "bn": "বাংলা",
+      "en": "EN"
+    },
+    "roles": {
+      "CONSUMER": "ক্রেতা",
+      "FARMER": "কৃষক",
+      "ADMIN": "অ্যাডমিন"
+    }
+  },
+  "Nav": {
+    "ariaLabel": "প্রধান নেভিগেশন",
+    "menuToggle": "মেনু খুলুন বা বন্ধ করুন",
+    "catalog": "পণ্য তালিকা",
+    "cart": "কার্ট",
+    "dashboard": "ড্যাশবোর্ড",
+    "signIn": "লগইন",
+    "register": "নিবন্ধন",
+    "signOut": "লগআউট"
+  },
+  "Footer": {
+    "aboutTitle": "গ্রিন হারভেস্ট",
+    "aboutText": "যাচাইকৃত বাংলাদেশি কৃষকদের তাজা ফসল সরাসরি ভোক্তাদের কাছে পৌঁছে দেওয়ার বিশ্বস্ত বাজার।",
+    "citiesTitle": "ডেলিভারি শহর",
+    "paymentTitle": "পেমেন্ট পদ্ধতি",
+    "paymentText": "পণ্য হাতে পেয়ে মূল্য পরিশোধ — শতভাগ ক্যাশ অন ডেলিভারি (COD)।",
+    "copyright": "© ২০২৬ গ্রিন হারভেস্ট। সর্বস্বত্ব সংরক্ষিত।"
+  },
+  "Home": {
+    "badge": "বাংলাদেশের তাজা কৃষিপণ্য",
+    "title": "কৃষকের মাঠ থেকে সরাসরি আপনার ঘরে",
+    "description": "যাচাইকৃত কৃষকদের অ্যাডমিন-অনুমোদিত তাজা ফসল অর্ডার করুন ঢাকা, রাজশাহী ও চট্টগ্রামে সহজ ক্যাশ অন ডেলিভারিতে।",
+    "primaryCta": "লগইন করুন",
+    "secondaryCta": "নতুন অ্যাকাউন্ট খুলুন",
+    "citiesLabel": "ডেলিভারি এলাকা",
+    "cities": {
+      "dhaka": "ঢাকা",
+      "rajshahi": "রাজশাহী",
+      "chattogram": "চট্টগ্রাম"
+    },
+    "paymentBadge": "ক্যাশ অন ডেলিভারি (COD)",
+    "features": {
+      "verifiedTitle": "অ্যাডমিন যাচাইকৃত ফসল",
+      "verifiedDesc": "প্রতিটি পণ্য ও কৃষক প্রোফাইল অনুমোদনের পরই বাজারে প্রদর্শিত হয়।",
+      "freshTitle": "টাটকা ফসলের নিশ্চয়তা",
+      "freshDesc": "ফসল তোলার তারিখ ও মেয়াদ দেখে শুধুমাত্র তাজা পণ্য অর্ডার করুন।",
+      "codTitle": "সহজ ক্যাশ অন ডেলিভারি",
+      "codDesc": "অগ্রিম পেমেন্ট ছাড়াই পণ্য বুঝে পেয়ে মূল্য পরিশোধ করুন।"
+    }
+  },
+  "Auth": {
+    "loginTitle": "গ্রিন হারভেস্টে লগইন করুন",
+    "loginSubtitle": "আপনার ইমেইল দিন — আমরা ৬ সংখ্যার ওটিপি কোড পাঠাব।",
+    "registerTitle": "নতুন অ্যাকাউন্ট তৈরি করুন",
+    "registerSubtitle": "ক্রেতা বা কৃষক হিসেবে নিবন্ধন করতে আপনার তথ্য ও ইমেইল দিন।",
+    "emailLabel": "ইমেইল ঠিকানা",
+    "emailPlaceholder": "you@example.com",
+    "nameLabel": "পূর্ণ নাম",
+    "namePlaceholder": "আপনার নাম লিখুন",
+    "roleLabel": "অ্যাকাউন্টের ধরন",
+    "roleConsumer": "ক্রেতা — তাজা পণ্য অর্ডার করুন",
+    "roleFarmer": "কৃষক — নিজের ফসল বিক্রি করুন",
+    "otpLabel": "৬ সংখ্যার ওটিপি কোড",
+    "otpPlaceholder": "123456",
+    "otpSentNotice": "আপনার ইমেইলে ৬ সংখ্যার যাচাইকরণ কোড পাঠানো হয়েছে।",
+    "newAccountNotice": "এই ইমেইলে কোনো অ্যাকাউন্ট নেই। নিবন্ধন সম্পন্ন করতে আপনার নাম ও ধরন নির্বাচন করুন।",
+    "sendOtpButton": "ওটিপি পাঠান",
+    "verifyButton": "যাচাই ও প্রবেশ করুন",
+    "resendButton": "কোড আবার পাঠান",
+    "resendWait": "আবার পাঠাতে অপেক্ষা করুন ({seconds} সেকেন্ড)",
+    "changeEmailButton": "ইমেইল পরিবর্তন করুন",
+    "switchToRegisterPrompt": "অ্যাকাউন্ট নেই?",
+    "switchToRegisterLink": "নিবন্ধন করুন",
+    "switchToLoginPrompt": "আগে থেকেই অ্যাকাউন্ট আছে?",
+    "switchToLoginLink": "লগইন করুন",
+    "genericError": "কিছু একটা সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+  },
+  "Dashboard": {
+    "welcome": "স্বাগতম, {name}",
+    "consumerTitle": "ক্রেতা ড্যাশবোর্ড",
+    "consumerSubtitle": "আপনার অর্ডার, ডেলিভারি ঠিকানা এবং রিভিউ এখান থেকে পরিচালনা করুন।",
+    "farmerTitle": "কৃষক ড্যাশবোর্ড",
+    "farmerSubtitle": "আপনার ফার্ম প্রোফাইল, পণ্য তালিকা, অর্ডার এবং আয় এখান থেকে পরিচালনা করুন।",
+    "adminTitle": "অ্যাডমিন ড্যাশবোর্ড",
+    "adminSubtitle": "কৃষক অনুমোদন, পণ্য যাচাই, অর্ডার স্ট্যাটাস এবং পেআউট পরিচালনা করুন।"
+  },
+  "Catalog": {
+    "sectionTitle": "তাজা কৃষিপণ্য",
+    "sectionSubtitle": "আপনার শহর বেছে নিন এবং তাজা ফসল খুঁজে নিন।",
+    "citySelectorLabel": "ডেলিভারি শহর নির্বাচন করুন",
+    "allCities": "সব শহর",
+    "deliveryFee": "ডেলিভারি ৳{fee}",
+    "categoryLabel": "ক্যাটাগরি",
+    "allCategories": "সব ক্যাটাগরি",
+    "searchLabel": "পণ্য খুঁজুন",
+    "searchPlaceholder": "আম, টমেটো, চাল বা মধু খুঁজুন...",
+    "searchButton": "খুঁজুন",
+    "sortLabel": "সাজান",
+    "sortOptions": {
+      "newest": "সর্বশেষ যোগ করা",
+      "price_asc": "কম থেকে বেশি দাম",
+      "price_desc": "বেশি থেকে কম দাম",
+      "freshness": "সবচেয়ে তাজা"
+    },
+    "clearFilters": "ফিল্টার মুছুন",
+    "resultsCount": "মোট {count}টি পণ্য পাওয়া গেছে",
+    "pricePerUnit": "৳{price} / {unit}",
+    "gradeLabel": "গ্রেড: {grade}",
+    "stockLabel": "স্টক: {stock} {unit}",
+    "harvestLabel": "সংগ্রহ: {date}",
+    "emptyTitle": "কোনো পণ্য পাওয়া যায়নি",
+    "emptyDescription": "অন্য শহর, ক্যাটাগরি বা কিওয়ার্ড দিয়ে চেষ্টা করুন।",
+    "errorTitle": "পণ্য লোড করা যায়নি",
+    "errorDescription": "সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+    "previousPage": "পূর্ববর্তী",
+    "nextPage": "পরবর্তী",
+    "pageIndicator": "পৃষ্ঠা {page} / {totalPages}"
+  },
+  "ProductDetail": {
+    "backToCatalog": "সব পণ্যে ফিরে যান",
+    "gradeLabel": "গ্রেড",
+    "harvestDateLabel": "ফসল সংগ্রহের তারিখ",
+    "freshnessLeftLabel": "সতেজতা বাকি",
+    "daysLeft": "{days} দিন",
+    "freshnessToday": "আজই শেষ দিন",
+    "farmerLabel": "কৃষক / খামার",
+    "districtLabel": "জেলা",
+    "availableCitiesLabel": "ডেলিভারি পাওয়া যাবে",
+    "stockAvailable": "স্টকে আছে: {stock} {unit}",
+    "quantityLabel": "পরিমাণ ({unit})",
+    "addToCart": "কার্টে যোগ করুন",
+    "addedToCart": "কার্টে যোগ করা হয়েছে",
+    "reviewsTitle": "ক্রেতাদের রিভিউ",
+    "averageRating": "গড় রেটিং: {average} / ৫ ({count}টি রিভিউ)",
+    "noReviewsTitle": "এখনও কোনো রিভিউ নেই",
+    "noReviewsDescription": "এই পণ্যটি ডেলিভারি পাওয়ার পর প্রথম রিভিউ দিন।",
+    "notFoundTitle": "পণ্যটি পাওয়া যায়নি",
+    "notFoundDescription": "পণ্যটি হয়তো সরানো হয়েছে, মেয়াদোত্তীর্ণ হয়েছে অথবা এখনও অনুমোদিত হয়নি।"
+  },
+  "NotFound": {
+    "title": "পৃষ্ঠাটি পাওয়া যায়নি",
+    "description": "আপনি যে পৃষ্ঠা বা পণ্যটি খুঁজছেন তা পাওয়া যায়নি।",
+    "backHome": "হোম পেজে ফিরে যান"
+  },
+  "Cart": {
+    "title": "আপনার কার্ট",
+    "subtitle": "অর্ডার নিশ্চিত করার আগে পণ্য ও ডেলিভারি শহর যাচাই করুন।",
+    "emptyTitle": "আপনার কার্ট খালি",
+    "emptyDescription": "হোম পেজ থেকে তাজা কৃষিপণ্য কার্টে যোগ করুন।",
+    "browseCatalog": "পণ্য দেখুন",
+    "cityWarningTitle": "কিছু পণ্য নির্বাচিত শহরে পাওয়া যাবে না",
+    "cityWarningDescription": "{city} শহরে এই পণ্যগুলো ডেলিভারি করা হয় না: {items}",
+    "viewCart": "কার্ট দেখুন",
+    "removeUnavailable": "অপ্রাপ্য পণ্য সরান",
+    "unavailableInCity": "এই শহরে অপ্রাপ্য",
+    "remove": "সরান",
+    "clearCart": "কার্ট খালি করুন",
+    "subtotal": "সাবটোটাল",
+    "deliveryFee": "ডেলিভারি ফি",
+    "estimatedTotal": "মোট (ক্যাশ অন ডেলিভারি)",
+    "selectCityPrompt": "ডেলিভারি শহর নির্বাচন করুন",
+    "decreaseQty": "পরিমাণ কমান",
+    "increaseQty": "পরিমাণ বাড়ান"
+  }
+}
