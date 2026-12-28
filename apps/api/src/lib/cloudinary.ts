@@ -1,6 +1,7 @@
 import { v2 as cloudinary, type UploadApiResponse } from 'cloudinary';
 import { env } from '../config/env.js';
 import { AppError } from './app-error.js';
+import { logger } from './logger.js';
 
 export interface UploadedImageAsset {
   url: string;
@@ -40,6 +41,7 @@ export async function uploadWebpBufferToCloudinary(
       },
       (error: unknown, result: UploadApiResponse | undefined) => {
         if (error || !result) {
+          logger.error({ cloudinaryError: error }, 'Cloudinary image upload failed');
           reject(
             error instanceof Error ? error : AppError.internal('Failed to upload image to storage'),
           );

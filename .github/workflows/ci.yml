@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Install, Lint, Typecheck, Test, Build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: green_harvest_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d green_harvest_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint (Prettier check)
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Run API integration tests
+        run: pnpm test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/green_harvest?schema=public
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/green_harvest?schema=public
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/green_harvest_test?schema=public
+          REDIS_URL: redis://localhost:6379
+          CORS_ORIGINS: http://localhost:3000
+          JWT_ACCESS_SECRET: ci-access-secret-must-be-at-least-32-chars
+          JWT_REFRESH_SECRET: ci-refresh-secret-must-be-at-least-32-chars
+          SEED_ADMIN_EMAIL: admin@greenharvest.local
+          QUEUE_DRIVER: inline
+          DEMO_MODE: 'true'
+          DEMO_OTP: '123456'
+          COMMISSION_PERCENT: '10'
+
+      - name: Build all apps
+        run: pnpm build
+        env:
+          API_URL: http://localhost:4000

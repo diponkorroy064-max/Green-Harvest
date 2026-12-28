@@ -499,7 +499,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       where: { id: item.imageId },
       update: {
         productId: item.id,
-        url: `https://res.cloudinary.com/green-harvest-demo/image/upload/${item.id}.jpg`,
+        url: `/images/products/${item.id}.webp`,
         publicId: `green-harvest/seed/${item.id}`,
         sortOrder: 0,
         isPrimary: true,
@@ -507,7 +507,7 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       create: {
         id: item.imageId,
         productId: item.id,
-        url: `https://res.cloudinary.com/green-harvest-demo/image/upload/${item.id}.jpg`,
+        url: `/images/products/${item.id}.webp`,
         publicId: `green-harvest/seed/${item.id}`,
         sortOrder: 0,
         isPrimary: true,

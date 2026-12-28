@@ -43,9 +43,11 @@ Managed as a **pnpm workspaces** monorepo:
 ## 3. Architecture & Code Conventions
 
 ### TypeScript
+
 - **No `any`:** Never use `any`. Use explicit types, generics, Zod-inferred types, or `unknown` with proper runtime narrowing.
 
 ### Backend Module Structure (`apps/api`)
+
 Every API feature must live in `apps/api/src/modules/<name>/` and follow this 4-file structure:
 
 ```text
@@ -59,6 +61,7 @@ apps/api/src/modules/<name>/
 - **Prisma Boundary:** **Only `*.service.ts` files may touch Prisma.** Routes, controllers, schemas, and middleware must never import or call the Prisma client directly.
 
 ### Environment Variables & Secrets
+
 - **No secrets in git:** Never commit `.env` files, credentials, API keys, database URLs with passwords, or tokens.
 - **Keep `.env.example` in sync:** Whenever you add, rename, or remove an environment variable, update `.env.example` in the same task with a safe placeholder value.
 

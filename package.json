@@ -4,6 +4,10 @@
   "private": true,
   "packageManager": "pnpm@12.16.1",
   "scripts": {
+    "lint": "pnpm format:check",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @green-harvest/api test",
+    "build": "pnpm -r build",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

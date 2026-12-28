@@ -1,0 +1,15 @@
+.git
+.gitignore
+node_modules
+**/node_modules
+apps/api/dist
+apps/web/.next
+apps/web/out
+.env
+.env.*
+!.env.example
+*.log
+coverage
+docs
+README.md
+AGENTS.md

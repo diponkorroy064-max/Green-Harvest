@@ -1,3 +1,28 @@
+x-api-environment: &api-env
+  NODE_ENV: ${NODE_ENV:-production}
+  PORT: 4000
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-green_harvest}?schema=public
+  DIRECT_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-green_harvest}?schema=public
+  REDIS_URL: redis://redis:6379
+  QUEUE_DRIVER: bullmq
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  SMTP_FROM: '${SMTP_FROM:-Green Harvest <no-reply@greenharvest.local>}'
+  COMMISSION_PERCENT: ${COMMISSION_PERCENT:-10}
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-me-at-least-32-chars}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-me-at-least-32-chars}
+  SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@greenharvest.local}
+  DEMO_MODE: ${DEMO_MODE:-false}
+  DEMO_OTP: ${DEMO_OTP:-123456}
+  CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+  CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+  CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+  CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-green-harvest/products}
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -45,6 +70,85 @@ services:
       timeout: 5s
       retries: 5
       start_period: 5s
+
+  api:
+    profiles: ['full']
+    image: green-harvest-api:local
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+    ports:
+      - '${PORT:-4000}:4000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:4000/api/health").then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    profiles: ['full']
+    image: green-harvest-api:local
+    pull_policy: never
+    command: ['node', 'dist/worker.js']
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+    depends_on:
+      api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+  web:
+    profiles: ['full']
+    image: green-harvest-web:local
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_URL: http://api:4000
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_URL: http://api:4000
+    ports:
+      - '${WEB_PORT:-3000}:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          'fetch("http://127.0.0.1:3000/api/health").then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
 volumes:
   postgres_data:

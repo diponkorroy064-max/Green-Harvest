@@ -12,6 +12,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { citiesRouter } from './modules/cities/cities.routes.js';
+import { docsRouter } from './modules/docs/docs.routes.js';
 import { farmersRouter } from './modules/farmers/farmers.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
 import { payoutsRouter } from './modules/payouts/payouts.routes.js';
@@ -39,6 +40,8 @@ export function createApp(): Express {
   app.get('/api/health', (_req: Request, res: Response): void => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/api/docs', docsRouter);
 
   app.use('/api/auth', authRouter);
   app.use('/api/addresses', addressesRouter);
