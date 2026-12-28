@@ -1,6 +1,6 @@
 import { setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
-import { RoleDashboardShell } from '@/components/dashboard/role-dashboard-shell';
+import { ConsumerOrdersView } from '@/components/consumer/consumer-orders-view';
 
 interface ConsumerDashboardPageProps {
   params: Promise<{ locale: string }>;
@@ -10,7 +10,5 @@ export default function ConsumerDashboardPage({ params }: ConsumerDashboardPageP
   const { locale } = use(params);
   setRequestLocale(locale);
 
-  return (
-    <RoleDashboardShell role="CONSUMER" titleKey="consumerTitle" subtitleKey="consumerSubtitle" />
-  );
+  return <ConsumerOrdersView />;
 }

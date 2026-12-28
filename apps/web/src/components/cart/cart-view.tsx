@@ -260,11 +260,19 @@ export function CartView() {
                     <span className="font-medium text-ink">৳{deliveryFee.toFixed(2)}</span>
                   </div>
                 </CardContent>
-                <CardFooter>
-                  <span className="font-semibold text-ink">{t('estimatedTotal')}</span>
-                  <span className="text-lg font-bold text-brand-800">
-                    ৳{estimatedTotal.toFixed(2)}
-                  </span>
+                <CardFooter className="flex-col items-stretch gap-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-ink">{t('estimatedTotal')}</span>
+                    <span className="text-lg font-bold text-brand-800">
+                      ৳{estimatedTotal.toFixed(2)}
+                    </span>
+                  </div>
+                  <Link
+                    href="/checkout"
+                    className="inline-flex h-10 w-full items-center justify-center rounded-lg bg-brand-700 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-800"
+                  >
+                    {t('proceedToCheckout')}
+                  </Link>
                 </CardFooter>
               </Card>
             </div>

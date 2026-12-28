@@ -38,6 +38,11 @@ export interface OrderItemDto {
   commissionRate: string;
   commissionAmount: string;
   lineTotal: string;
+  review?: {
+    id: string;
+    rating: number;
+    comment: string | null;
+  } | null;
 }
 
 export interface OrderStatusHistoryDto {
@@ -121,6 +126,13 @@ const ORDER_INCLUDE = {
       commissionRate: true,
       commissionAmount: true,
       lineTotal: true,
+      review: {
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+        },
+      },
     },
   },
   statusHistory: {
@@ -155,7 +167,11 @@ type AdminOrderRow = Prisma.OrderGetPayload<{
   include: typeof ADMIN_ORDER_INCLUDE;
 }>;
 
-function mapOrderItem(item: OrderWithRelations['items'][number]): OrderItemDto {
+function mapOrderItem(
+  item: Omit<OrderWithRelations['items'][number], 'review'> & {
+    review?: { id: string; rating: number; comment: string | null } | null;
+  },
+): OrderItemDto {
   return {
     id: item.id,
     productId: item.productId,
@@ -167,6 +183,7 @@ function mapOrderItem(item: OrderWithRelations['items'][number]): OrderItemDto {
     commissionRate: item.commissionRate.toFixed(2),
     commissionAmount: item.commissionAmount.toFixed(2),
     lineTotal: item.lineTotal.toFixed(2),
+    ...(item.review !== undefined ? { review: item.review } : {}),
   };
 }
 
@@ -607,6 +624,7 @@ export async function listOrdersForRole(
   if (role === 'ADMIN') {
     const where: Prisma.OrderWhereInput = {
       ...(query.status !== undefined ? { status: query.status } : {}),
+      ...(query.cityId !== undefined ? { cityId: query.cityId } : {}),
     };
     const [total, orders] = await Promise.all([
       prisma.order.count({ where }),

@@ -17,6 +17,7 @@ import { ordersRouter } from './modules/orders/orders.routes.js';
 import { payoutsRouter } from './modules/payouts/payouts.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 import { reviewsRouter } from './modules/reviews/reviews.routes.js';
+import { statsRouter } from './modules/stats/stats.routes.js';
 
 export function createApp(): Express {
   const app: Express = express();
@@ -49,6 +50,7 @@ export function createApp(): Express {
   app.use('/api/payouts', payoutsRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/reviews', reviewsRouter);
+  app.use('/api/stats', statsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

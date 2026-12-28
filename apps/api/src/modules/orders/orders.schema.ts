@@ -41,6 +41,7 @@ export const cancelOrderSchema = z
 
 export const listOrdersQuerySchema = z.object({
   status: z.enum(['PENDING', 'CONFIRMED', 'COLLECTED', 'DELIVERED', 'CANCELLED']).optional(),
+  cityId: z.string().trim().min(1).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
