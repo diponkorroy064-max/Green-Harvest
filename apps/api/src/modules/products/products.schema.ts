@@ -47,8 +47,13 @@ export const listOwnProductsQuerySchema = z.object({
   status: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'ARCHIVED']).optional(),
 });
 
+export const rejectProductSchema = z.object({
+  reason: z.string().trim().min(3, 'Rejection reason must be at least 3 characters').max(500),
+});
+
 export type ProductIdParams = z.infer<typeof productIdParamsSchema>;
 export type ProductImageParams = z.infer<typeof productImageParamsSchema>;
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 export type ListOwnProductsQuery = z.infer<typeof listOwnProductsQuerySchema>;
+export type RejectProductInput = z.infer<typeof rejectProductSchema>;

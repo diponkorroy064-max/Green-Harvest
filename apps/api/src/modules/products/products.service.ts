@@ -3,6 +3,7 @@ import { AppError } from '../../lib/app-error.js';
 import { deleteCloudinaryAsset, uploadWebpBufferToCloudinary } from '../../lib/cloudinary.js';
 import { processProductImageToWebp } from '../../lib/image-processor.js';
 import { prisma } from '../../lib/prisma.js';
+import { invalidateCatalogCache } from '../catalog/catalog.service.js';
 
 export const MAX_PRODUCT_IMAGES = 4;
 
@@ -18,6 +19,7 @@ export interface ProductImageDto {
 import type {
   CreateProductInput,
   ListOwnProductsQuery,
+  RejectProductInput,
   UpdateProductInput,
 } from './products.schema.js';
 
@@ -167,6 +169,7 @@ export async function createFarmerProduct(
     include: PRODUCT_INCLUDE,
   });
 
+  await invalidateCatalogCache();
   return toProductDto(created);
 }
 
@@ -270,6 +273,7 @@ export async function updateFarmerProduct(
     });
   });
 
+  await invalidateCatalogCache();
   return toProductDto(updated);
 }
 
@@ -292,6 +296,7 @@ export async function archiveFarmerProduct(
     include: PRODUCT_INCLUDE,
   });
 
+  await invalidateCatalogCache();
   return toProductDto(archived);
 }
 
@@ -330,7 +335,7 @@ export async function uploadProductImage(
   const maxSortOrder = product.images.reduce((max, img) => Math.max(max, img.sortOrder), -1);
 
   try {
-    return await prisma.productImage.create({
+    const createdImage = await prisma.productImage.create({
       data: {
         productId: product.id,
         url: uploaded.url,
@@ -348,6 +353,8 @@ export async function uploadProductImage(
         createdAt: true,
       },
     });
+    await invalidateCatalogCache();
+    return createdImage;
   } catch (err: unknown) {
     await deleteCloudinaryAsset(uploaded.publicId).catch(() => undefined);
     throw err;
@@ -397,5 +404,127 @@ export async function deleteProductImage(
     }
   });
 
+  await invalidateCatalogCache();
   return { deletedImageId: image.id };
+}
+
+export interface PendingProductDto extends ProductDto {
+  farmer: {
+    id: string;
+    name: string;
+    email: string;
+    farmName: string | null;
+    district: string | null;
+  };
+}
+
+export async function listPendingProducts(): Promise<PendingProductDto[]> {
+  const products = await prisma.product.findMany({
+    where: { status: ProductStatus.PENDING },
+    orderBy: { createdAt: 'asc' },
+    include: {
+      ...PRODUCT_INCLUDE,
+      farmer: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          farmerProfile: {
+            select: {
+              farmName: true,
+              district: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return products.map((product) => ({
+    ...toProductDto(product),
+    farmer: {
+      id: product.farmer.id,
+      name: product.farmer.name,
+      email: product.farmer.email,
+      farmName: product.farmer.farmerProfile?.farmName ?? null,
+      district: product.farmer.farmerProfile?.district ?? null,
+    },
+  }));
+}
+
+export async function approveProduct(productId: string): Promise<ProductDto> {
+  const existing = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { id: true, status: true },
+  });
+
+  if (!existing) {
+    throw AppError.notFound('Product not found');
+  }
+
+  if (existing.status !== ProductStatus.PENDING) {
+    throw AppError.conflict(
+      `Only PENDING products can be approved (current status: ${existing.status})`,
+    );
+  }
+
+  const updated = await prisma.product.updateMany({
+    where: { id: productId, status: ProductStatus.PENDING },
+    data: {
+      status: ProductStatus.APPROVED,
+      rejectionReason: null,
+    },
+  });
+
+  if (updated.count === 0) {
+    throw AppError.conflict('Only PENDING products can be approved');
+  }
+
+  const product = await prisma.product.findUniqueOrThrow({
+    where: { id: productId },
+    include: PRODUCT_INCLUDE,
+  });
+
+  await invalidateCatalogCache();
+  return toProductDto(product);
+}
+
+export async function rejectProduct(
+  productId: string,
+  input: RejectProductInput,
+): Promise<ProductDto> {
+  const existing = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { id: true, status: true },
+  });
+
+  if (!existing) {
+    throw AppError.notFound('Product not found');
+  }
+
+  if (existing.status !== ProductStatus.PENDING) {
+    throw AppError.conflict(
+      `Only PENDING products can be rejected (current status: ${existing.status})`,
+    );
+  }
+
+  const updated = await prisma.product.updateMany({
+    where: { id: productId, status: ProductStatus.PENDING },
+    data: {
+      status: ProductStatus.REJECTED,
+      rejectionReason: input.reason,
+    },
+  });
+
+  if (updated.count === 0) {
+    throw AppError.conflict('Only PENDING products can be rejected');
+  }
+
+  const product = await prisma.product.findUniqueOrThrow({
+    where: { id: productId },
+    include: PRODUCT_INCLUDE,
+  });
+
+  await invalidateCatalogCache();
+  return toProductDto(product);
 }

@@ -5,14 +5,18 @@ import type {
   ListOwnProductsQuery,
   ProductIdParams,
   ProductImageParams,
+  RejectProductInput,
   UpdateProductInput,
 } from './products.schema.js';
 import {
+  approveProduct,
   archiveFarmerProduct,
   createFarmerProduct,
   deleteProductImage,
   getFarmerProductById,
   listFarmerProducts,
+  listPendingProducts,
+  rejectProduct,
   updateFarmerProduct,
   uploadProductImage,
 } from './products.service.js';
@@ -82,4 +86,22 @@ export async function deleteProductImageController(req: Request, res: Response):
   const { id, imageId } = req.validated?.params as ProductImageParams;
   const result = await deleteProductImage(req.auth.userId, id, imageId);
   res.status(200).json(result);
+}
+
+export async function listPendingProductsController(_req: Request, res: Response): Promise<void> {
+  const products = await listPendingProducts();
+  res.status(200).json({ products });
+}
+
+export async function approveProductController(req: Request, res: Response): Promise<void> {
+  const { id } = req.validated?.params as ProductIdParams;
+  const product = await approveProduct(id);
+  res.status(200).json({ product });
+}
+
+export async function rejectProductController(req: Request, res: Response): Promise<void> {
+  const { id } = req.validated?.params as ProductIdParams;
+  const input = req.validated?.body as RejectProductInput;
+  const product = await rejectProduct(id, input);
+  res.status(200).json({ product });
 }

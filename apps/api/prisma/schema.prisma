@@ -203,6 +203,7 @@ model Order {
   consumerId              String
   cityId                  String
   addressId               String?
+  idempotencyKey          String?
   shippingAddressSnapshot String
   status                  OrderStatus   @default(PENDING)
   paymentMethod           PaymentMethod @default(COD)
@@ -218,6 +219,7 @@ model Order {
   items         OrderItem[]
   statusHistory OrderStatusHistory[]
 
+  @@unique([consumerId, idempotencyKey])
   @@index([consumerId])
   @@index([cityId])
   @@index([status])

@@ -7,10 +7,13 @@ import { verifyAllowedOrigin } from './middleware/csrf-origin.js';
 import { blockDemoAdminWrites } from './middleware/demo-readonly.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { notFoundHandler } from './middleware/not-found.js';
+import { addressesRouter } from './modules/addresses/addresses.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { citiesRouter } from './modules/cities/cities.routes.js';
 import { farmersRouter } from './modules/farmers/farmers.routes.js';
+import { ordersRouter } from './modules/orders/orders.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
 
 export function createApp(): Express {
@@ -35,9 +38,12 @@ export function createApp(): Express {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/addresses', addressesRouter);
+  app.use('/api/catalog', catalogRouter);
   app.use('/api/cities', citiesRouter);
   app.use('/api/categories', categoriesRouter);
   app.use('/api/farmers', farmersRouter);
+  app.use('/api/orders', ordersRouter);
   app.use('/api/products', productsRouter);
 
   app.use(notFoundHandler);

@@ -1,14 +1,17 @@
 import { Router, type Router as ExpressRouter } from 'express';
-import { requireAuth } from '../../middleware/auth.js';
+import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { requireApprovedFarmer } from '../../middleware/require-approved-farmer.js';
 import { uploadSingleImage } from '../../middleware/upload.js';
 import { validate } from '../../middleware/validate.js';
 import {
+  approveProductController,
   archiveFarmerProductController,
   createFarmerProductController,
   deleteProductImageController,
   getFarmerProductController,
   listFarmerProductsController,
+  listPendingProductsController,
+  rejectProductController,
   updateFarmerProductController,
   uploadProductImageController,
 } from './products.controller.js';
@@ -17,6 +20,7 @@ import {
   listOwnProductsQuerySchema,
   productIdParamsSchema,
   productImageParamsSchema,
+  rejectProductSchema,
   updateProductSchema,
 } from './products.schema.js';
 
@@ -77,4 +81,22 @@ productsRouter.delete(
   requireApprovedFarmer,
   validate({ params: productImageParamsSchema }),
   deleteProductImageController,
+);
+
+productsRouter.get('/pending', requireAuth, requireRole('ADMIN'), listPendingProductsController);
+
+productsRouter.patch(
+  '/:id/approve',
+  requireAuth,
+  requireRole('ADMIN'),
+  validate({ params: productIdParamsSchema }),
+  approveProductController,
+);
+
+productsRouter.patch(
+  '/:id/reject',
+  requireAuth,
+  requireRole('ADMIN'),
+  validate({ params: productIdParamsSchema, body: rejectProductSchema }),
+  rejectProductController,
 );
