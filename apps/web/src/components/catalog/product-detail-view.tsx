@@ -66,7 +66,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         productId: product.id,
         title: product.title,
         titleBn: product.titleBn,
-        unitPrice: product.unitPrice,
+        unitPrice: product.effectiveUnitPrice,
         unit: product.unit,
         quantity: Math.min(parsedQty, maxStock),
         maxStock,
@@ -82,7 +82,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <Link
-        href="/"
+        href="/products"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-800 hover:underline"
       >
         <span aria-hidden="true">←</span>
@@ -159,9 +159,17 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               {displayTitle}
             </h1>
 
-            <p className="mt-2 text-2xl font-bold text-brand-800">
-              {tCatalog('pricePerUnit', { price: product.unitPrice, unit: product.unit })}
-            </p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+              <p className="text-2xl font-bold text-brand-800">
+                {tCatalog('pricePerUnit', {
+                  price: product.effectiveUnitPrice,
+                  unit: product.unit,
+                })}
+              </p>
+              {product.discountPercent !== null ? (
+                <span className="text-sm text-ink-muted line-through">৳{product.unitPrice}</span>
+              ) : null}
+            </div>
 
             <p className="mt-3 text-sm leading-relaxed text-ink-muted sm:text-base">
               {displayDesc}

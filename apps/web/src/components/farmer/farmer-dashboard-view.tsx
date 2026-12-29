@@ -32,6 +32,7 @@ import {
   deleteFarmerProductImage,
   fetchFarmerProducts,
   fetchOwnFarmerProfile,
+  setFarmerProductDiscount,
   updateFarmerProduct,
   uploadFarmerProductImage,
   type FarmerProduct,
@@ -127,6 +128,89 @@ function FarmerDashboardInner() {
   // Image upload state per product
   const [uploadingForId, setUploadingForId] = useState<string | null>(null);
   const [imageErrorByProduct, setImageErrorByProduct] = useState<Record<string, string>>({});
+
+  // Discount state per product
+  const [discountPercentByProduct, setDiscountPercentByProduct] = useState<Record<string, string>>(
+    {},
+  );
+  const [discountEndsAtByProduct, setDiscountEndsAtByProduct] = useState<Record<string, string>>(
+    {},
+  );
+  const [savingDiscountForId, setSavingDiscountForId] = useState<string | null>(null);
+  const [discountErrorByProduct, setDiscountErrorByProduct] = useState<Record<string, string>>({});
+
+  const handleSaveDiscount = async (product: FarmerProduct) => {
+    const rawPercent =
+      discountPercentByProduct[product.id] ??
+      (product.discountPercent !== null ? String(product.discountPercent) : '');
+    const rawEndsAt =
+      discountEndsAtByProduct[product.id] ??
+      (product.discountEndsAt ? product.discountEndsAt.slice(0, 16) : '');
+
+    const parsedPercent = Number(rawPercent);
+    const parsedDate = rawEndsAt ? new Date(rawEndsAt) : null;
+
+    if (
+      !Number.isInteger(parsedPercent) ||
+      parsedPercent < 1 ||
+      parsedPercent > 50 ||
+      !parsedDate ||
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.getTime() <= Date.now()
+    ) {
+      setDiscountErrorByProduct((prev) => ({
+        ...prev,
+        [product.id]: t('discountValidationError'),
+      }));
+      return;
+    }
+
+    setDiscountErrorByProduct((prev) => {
+      const next = { ...prev };
+      delete next[product.id];
+      return next;
+    });
+    setSavingDiscountForId(product.id);
+    try {
+      const updated = await setFarmerProductDiscount(product.id, {
+        discountPercent: parsedPercent,
+        discountEndsAt: parsedDate.toISOString(),
+      });
+      setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    } catch (err: unknown) {
+      setDiscountErrorByProduct((prev) => ({
+        ...prev,
+        [product.id]: err instanceof ApiClientError ? err.message : tAuth('genericError'),
+      }));
+    } finally {
+      setSavingDiscountForId(null);
+    }
+  };
+
+  const handleRemoveDiscount = async (productId: string) => {
+    setDiscountErrorByProduct((prev) => {
+      const next = { ...prev };
+      delete next[productId];
+      return next;
+    });
+    setSavingDiscountForId(productId);
+    try {
+      const updated = await setFarmerProductDiscount(productId, {
+        discountPercent: null,
+        discountEndsAt: null,
+      });
+      setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      setDiscountPercentByProduct((prev) => ({ ...prev, [productId]: '' }));
+      setDiscountEndsAtByProduct((prev) => ({ ...prev, [productId]: '' }));
+    } catch (err: unknown) {
+      setDiscountErrorByProduct((prev) => ({
+        ...prev,
+        [productId]: err instanceof ApiClientError ? err.message : tAuth('genericError'),
+      }));
+    } finally {
+      setSavingDiscountForId(null);
+    }
+  };
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -700,6 +784,97 @@ function FarmerDashboardInner() {
                             </div>
                           ) : null}
                         </div>
+
+                        {/* Discount Controls (does not reset approval) */}
+                        {product.status !== 'ARCHIVED' ? (
+                          <div className="rounded-xl border border-line bg-surface p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-ink">
+                                {t('discountSectionTitle')}
+                              </span>
+                              {product.discountPercent !== null && product.discountEndsAt ? (
+                                <Badge variant="brand">
+                                  {t('activeDiscountBadge', {
+                                    percent: product.discountPercent,
+                                    date: product.discountEndsAt.slice(0, 10),
+                                  })}
+                                </Badge>
+                              ) : null}
+                            </div>
+
+                            {discountErrorByProduct[product.id] ? (
+                              <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+                                {discountErrorByProduct[product.id]}
+                              </p>
+                            ) : null}
+
+                            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-12 sm:items-end">
+                              <div className="sm:col-span-3">
+                                <Input
+                                  label={t('discountPercentLabel')}
+                                  type="number"
+                                  min="1"
+                                  max="50"
+                                  step="1"
+                                  value={
+                                    discountPercentByProduct[product.id] ??
+                                    (product.discountPercent !== null
+                                      ? String(product.discountPercent)
+                                      : '')
+                                  }
+                                  onChange={(e) =>
+                                    setDiscountPercentByProduct((prev) => ({
+                                      ...prev,
+                                      [product.id]: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                              <div className="sm:col-span-5">
+                                <Input
+                                  label={t('discountEndsAtLabel')}
+                                  type="datetime-local"
+                                  value={
+                                    discountEndsAtByProduct[product.id] ??
+                                    (product.discountEndsAt
+                                      ? product.discountEndsAt.slice(0, 16)
+                                      : '')
+                                  }
+                                  onChange={(e) =>
+                                    setDiscountEndsAtByProduct((prev) => ({
+                                      ...prev,
+                                      [product.id]: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                              <div className="flex flex-wrap gap-2 sm:col-span-4">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  loading={savingDiscountForId === product.id}
+                                  disabled={savingDiscountForId !== null}
+                                  onClick={() => void handleSaveDiscount(product)}
+                                >
+                                  {t('setDiscountButton')}
+                                </Button>
+                                {product.discountPercent !== null ? (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    loading={savingDiscountForId === product.id}
+                                    disabled={savingDiscountForId !== null}
+                                    onClick={() => void handleRemoveDiscount(product.id)}
+                                  >
+                                    {t('removeDiscountButton')}
+                                  </Button>
+                                ) : null}
+                              </div>
+                            </div>
+                          </div>
+                        ) : null}
                       </CardContent>
 
                       {product.status !== 'ARCHIVED' ? (

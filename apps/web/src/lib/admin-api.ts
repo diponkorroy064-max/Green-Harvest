@@ -120,6 +120,24 @@ export async function rejectPendingProduct(id: string, reason: string): Promise<
   return data.product;
 }
 
+export async function fetchApprovedProducts(): Promise<PendingProduct[]> {
+  const data = await apiFetch<{ products: PendingProduct[] }>('/api/products/approved', {
+    method: 'GET',
+  });
+  return data.products;
+}
+
+export async function toggleProductFeatured(
+  id: string,
+  isFeatured: boolean,
+): Promise<FarmerProduct> {
+  const data = await apiFetch<{ product: FarmerProduct }>(
+    `/api/products/${encodeURIComponent(id)}/featured`,
+    { method: 'PATCH', body: { isFeatured } },
+  );
+  return data.product;
+}
+
 export async function fetchAdminOrders(query?: {
   status?: OrderStatus;
   cityId?: string;

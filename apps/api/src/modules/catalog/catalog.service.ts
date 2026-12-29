@@ -1,5 +1,6 @@
 import { Prisma, ProductStatus } from '../../generated/prisma/client.js';
 import { AppError } from '../../lib/app-error.js';
+import { computeEffectivePrice } from '../../lib/pricing.js';
 import { prisma } from '../../lib/prisma.js';
 import { redis } from '../../lib/redis.js';
 import type { CatalogListQuery } from './catalog.schema.js';
@@ -15,6 +16,10 @@ export interface CatalogProductDto {
   description: string;
   descriptionBn: string;
   unitPrice: string;
+  effectiveUnitPrice: string;
+  discountPercent: number | null;
+  discountEndsAt: string | null;
+  isFeatured: boolean;
   unit: string;
   stockQuantity: string;
   grade: string;
@@ -143,8 +148,14 @@ export function isProductUnexpired(
   return expiryMs >= todayMs;
 }
 
-function toCatalogDto(product: CatalogProductRow): CatalogProductDto {
+function toCatalogDto(product: CatalogProductRow, now: Date = new Date()): CatalogProductDto {
   const expiresAt = computeExpiryDate(product.harvestDate, product.shelfLifeDays);
+  const pricing = computeEffectivePrice(
+    product.unitPrice,
+    product.discountPercent,
+    product.discountEndsAt,
+    now,
+  );
 
   return {
     id: product.id,
@@ -152,7 +163,11 @@ function toCatalogDto(product: CatalogProductRow): CatalogProductDto {
     titleBn: product.titleBn,
     description: product.description,
     descriptionBn: product.descriptionBn,
-    unitPrice: product.unitPrice.toFixed(2),
+    unitPrice: pricing.originalUnitPrice.toFixed(2),
+    effectiveUnitPrice: pricing.effectiveUnitPrice.toFixed(2),
+    discountPercent: pricing.discountPercent,
+    discountEndsAt: pricing.discountEndsAt ? pricing.discountEndsAt.toISOString() : null,
+    isFeatured: product.isFeatured,
     unit: product.unit,
     stockQuantity: product.stockQuantity.toFixed(3),
     grade: product.grade,
@@ -177,7 +192,7 @@ function toCatalogDto(product: CatalogProductRow): CatalogProductDto {
   };
 }
 
-async function getCatalogCacheVersion(): Promise<string> {
+export async function getCatalogCacheVersion(): Promise<string> {
   const version = await redis.get(CATALOG_CACHE_VERSION_KEY);
   return version ?? '0';
 }
@@ -190,10 +205,20 @@ export async function invalidateCatalogCache(): Promise<void> {
   }
 }
 
+function getNormalizedCategories(query: CatalogListQuery): string[] {
+  const combined = [...(query.category ?? []), ...(query.categories ?? [])];
+  return [...new Set(combined)].sort((a, b) => a.localeCompare(b));
+}
+
 function buildListCacheKey(version: string, query: CatalogListQuery): string {
   const normalized = JSON.stringify({
     city: query.city ?? null,
-    category: query.category ?? null,
+    categories: getNormalizedCategories(query),
+    minPrice: query.minPrice ?? null,
+    maxPrice: query.maxPrice ?? null,
+    grade: query.grade?.toLowerCase() ?? null,
+    onSale: query.onSale ?? null,
+    harvestedWithinDays: query.harvestedWithinDays ?? null,
     search: query.search ?? null,
     sort: query.sort,
     page: query.page,
@@ -202,18 +227,53 @@ function buildListCacheKey(version: string, query: CatalogListQuery): string {
   return `cache:catalog:v${version}:list:${normalized}`;
 }
 
-function buildOrderBy(sort: CatalogListQuery['sort']): Prisma.ProductOrderByWithRelationInput[] {
+const EFFECTIVE_PRICE_SQL = Prisma.sql`
+  CASE
+    WHEN p."discountPercent" IS NOT NULL
+      AND p."discountPercent" BETWEEN 1 AND 50
+      AND (p."discountEndsAt" IS NULL OR p."discountEndsAt" > NOW())
+    THEN ROUND((p."unitPrice" * (100 - p."discountPercent")) / 100.0, 2)
+    ELSE p."unitPrice"
+  END
+`;
+
+const ACTIVE_DISCOUNT_SQL = Prisma.sql`
+  (
+    p."discountPercent" IS NOT NULL
+    AND p."discountPercent" BETWEEN 1 AND 50
+    AND (p."discountEndsAt" IS NULL OR p."discountEndsAt" > NOW())
+  )
+`;
+
+function buildOrderBySql(sort: CatalogListQuery['sort']): Prisma.Sql {
   switch (sort) {
     case 'price_asc':
-      return [{ unitPrice: 'asc' }, { createdAt: 'desc' }];
+      return Prisma.sql`ORDER BY (${EFFECTIVE_PRICE_SQL}) ASC, p."createdAt" DESC, p."id" ASC`;
     case 'price_desc':
-      return [{ unitPrice: 'desc' }, { createdAt: 'desc' }];
+      return Prisma.sql`ORDER BY (${EFFECTIVE_PRICE_SQL}) DESC, p."createdAt" DESC, p."id" ASC`;
     case 'freshness':
-      return [{ harvestDate: 'desc' }, { shelfLifeDays: 'desc' }, { createdAt: 'desc' }];
+      return Prisma.sql`ORDER BY p."harvestDate" DESC, p."shelfLifeDays" DESC, p."createdAt" DESC, p."id" ASC`;
     case 'newest':
     default:
-      return [{ createdAt: 'desc' }];
+      return Prisma.sql`ORDER BY p."createdAt" DESC, p."id" ASC`;
   }
+}
+
+function computeCacheTtlSeconds(items: readonly CatalogProductDto[], now: Date): number {
+  let ttl = CATALOG_CACHE_TTL_SECONDS;
+  const nowMs = now.getTime();
+  for (const item of items) {
+    if (item.discountEndsAt) {
+      const remainingSeconds = Math.floor((new Date(item.discountEndsAt).getTime() - nowMs) / 1000);
+      if (remainingSeconds <= 0) {
+        return 0;
+      }
+      if (remainingSeconds < ttl) {
+        ttl = remainingSeconds;
+      }
+    }
+  }
+  return ttl;
 }
 
 export async function listCatalogProducts(query: CatalogListQuery): Promise<CatalogListResponse> {
@@ -225,82 +285,114 @@ export async function listCatalogProducts(query: CatalogListQuery): Promise<Cata
     return JSON.parse(cached) as CatalogListResponse;
   }
 
-  const unexpiredRows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT "id"
-    FROM "Product"
-    WHERE "status" = 'APPROVED'
-      AND "stockQuantity" > 0
-      AND ("harvestDate" + "shelfLifeDays") >= CURRENT_DATE
-  `;
+  const conditions: Prisma.Sql[] = [
+    Prisma.sql`p."status" = 'APPROVED'`,
+    Prisma.sql`p."stockQuantity" > 0`,
+    Prisma.sql`(p."harvestDate" + p."shelfLifeDays") >= CURRENT_DATE`,
+    Prisma.sql`c."isActive" = true`,
+  ];
 
-  const eligibleIds = unexpiredRows.map((row) => row.id);
+  const categories = getNormalizedCategories(query);
+  if (categories.length > 0) {
+    const lowerCategories = categories.map((cat) => cat.toLowerCase());
+    conditions.push(
+      Prisma.sql`(c."id" IN (${Prisma.join(categories)}) OR LOWER(c."slug") IN (${Prisma.join(lowerCategories)}))`,
+    );
+  }
 
-  if (eligibleIds.length === 0) {
+  if (query.city !== undefined) {
+    conditions.push(Prisma.sql`
+      EXISTS (
+        SELECT 1
+        FROM "ProductCity" pc
+        JOIN "City" ct ON ct."id" = pc."cityId"
+        WHERE pc."productId" = p."id"
+          AND ct."isActive" = true
+          AND (ct."id" = ${query.city} OR LOWER(ct."name") = LOWER(${query.city}))
+      )
+    `);
+  }
+
+  if (query.minPrice !== undefined) {
+    conditions.push(Prisma.sql`(${EFFECTIVE_PRICE_SQL}) >= ${query.minPrice}`);
+  }
+
+  if (query.maxPrice !== undefined) {
+    conditions.push(Prisma.sql`(${EFFECTIVE_PRICE_SQL}) <= ${query.maxPrice}`);
+  }
+
+  if (query.grade !== undefined) {
+    conditions.push(Prisma.sql`LOWER(p."grade") = LOWER(${query.grade})`);
+  }
+
+  if (query.onSale === true) {
+    conditions.push(ACTIVE_DISCOUNT_SQL);
+  } else if (query.onSale === false) {
+    conditions.push(Prisma.sql`NOT ${ACTIVE_DISCOUNT_SQL}`);
+  }
+
+  if (query.harvestedWithinDays !== undefined) {
+    conditions.push(
+      Prisma.sql`p."harvestDate" >= (CURRENT_DATE - (${query.harvestedWithinDays}::int * INTERVAL '1 day'))::date`,
+    );
+  }
+
+  if (query.search !== undefined) {
+    const likePattern = `%${query.search}%`;
+    conditions.push(
+      Prisma.sql`(p."title" ILIKE ${likePattern} OR p."titleBn" ILIKE ${likePattern} OR p."description" ILIKE ${likePattern} OR p."descriptionBn" ILIKE ${likePattern})`,
+    );
+  }
+
+  const whereSql = Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}`;
+  const orderBySql = buildOrderBySql(query.sort);
+  const skip = (query.page - 1) * query.limit;
+
+  const [countRows, idRows] = await Promise.all([
+    prisma.$queryRaw<Array<{ total: number }>>(Prisma.sql`
+      SELECT COUNT(*)::int AS total
+      FROM "Product" p
+      JOIN "Category" c ON c."id" = p."categoryId"
+      ${whereSql}
+    `),
+    prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT p."id"
+      FROM "Product" p
+      JOIN "Category" c ON c."id" = p."categoryId"
+      ${whereSql}
+      ${orderBySql}
+      LIMIT ${query.limit}
+      OFFSET ${skip}
+    `),
+  ]);
+
+  const total = countRows[0]?.total ?? 0;
+  const pageIds = idRows.map((row) => row.id);
+
+  if (pageIds.length === 0) {
     const emptyResponse: CatalogListResponse = {
       items: [],
       pagination: {
         page: query.page,
         limit: query.limit,
-        total: 0,
-        totalPages: 0,
+        total,
+        totalPages: total === 0 ? 0 : Math.ceil(total / query.limit),
       },
     };
     await redis.set(cacheKey, JSON.stringify(emptyResponse), 'EX', CATALOG_CACHE_TTL_SECONDS);
     return emptyResponse;
   }
 
-  const where: Prisma.ProductWhereInput = {
-    id: { in: eligibleIds },
-    status: ProductStatus.APPROVED,
-    stockQuantity: { gt: 0 },
-    category: {
-      isActive: true,
-      ...(query.category !== undefined
-        ? {
-            OR: [{ id: query.category }, { slug: { equals: query.category, mode: 'insensitive' } }],
-          }
-        : {}),
-    },
-    ...(query.city !== undefined
-      ? {
-          cities: {
-            some: {
-              city: {
-                isActive: true,
-                OR: [{ id: query.city }, { name: { equals: query.city, mode: 'insensitive' } }],
-              },
-            },
-          },
-        }
-      : {}),
-    ...(query.search !== undefined
-      ? {
-          OR: [
-            { title: { contains: query.search, mode: 'insensitive' } },
-            { titleBn: { contains: query.search, mode: 'insensitive' } },
-            { description: { contains: query.search, mode: 'insensitive' } },
-            { descriptionBn: { contains: query.search, mode: 'insensitive' } },
-          ],
-        }
-      : {}),
-  };
+  const products = await prisma.product.findMany({
+    where: { id: { in: pageIds } },
+    include: CATALOG_INCLUDE,
+  });
 
-  const skip = (query.page - 1) * query.limit;
-
-  const [total, products] = await Promise.all([
-    prisma.product.count({ where }),
-    prisma.product.findMany({
-      where,
-      orderBy: buildOrderBy(query.sort),
-      skip,
-      take: query.limit,
-      include: CATALOG_INCLUDE,
-    }),
-  ]);
-
-  const items = products
-    .filter((product) => isProductUnexpired(product.harvestDate, product.shelfLifeDays))
-    .map(toCatalogDto);
+  const now = new Date();
+  const byId = new Map(products.map((product) => [product.id, toCatalogDto(product, now)]));
+  const items = pageIds
+    .map((id) => byId.get(id))
+    .filter((item): item is CatalogProductDto => item !== undefined);
 
   const response: CatalogListResponse = {
     items,
@@ -312,8 +404,32 @@ export async function listCatalogProducts(query: CatalogListQuery): Promise<Cata
     },
   };
 
-  await redis.set(cacheKey, JSON.stringify(response), 'EX', CATALOG_CACHE_TTL_SECONDS);
+  const cacheTtl = computeCacheTtlSeconds(items, now);
+  if (cacheTtl > 0) {
+    await redis.set(cacheKey, JSON.stringify(response), 'EX', cacheTtl);
+  }
   return response;
+}
+
+export async function refreshCatalogProducts(
+  productIds: readonly string[],
+): Promise<CatalogProductDto[]> {
+  const uniqueIds = [...new Set(productIds)];
+  const now = new Date();
+
+  const products = await prisma.product.findMany({
+    where: {
+      id: { in: uniqueIds },
+      status: ProductStatus.APPROVED,
+      stockQuantity: { gt: 0 },
+      category: { isActive: true },
+    },
+    include: CATALOG_INCLUDE,
+  });
+
+  return products
+    .filter((product) => isProductUnexpired(product.harvestDate, product.shelfLifeDays, now))
+    .map((product) => toCatalogDto(product, now));
 }
 
 export async function getCatalogProductById(productId: string): Promise<CatalogProductDetailDto> {
@@ -335,7 +451,8 @@ export async function getCatalogProductById(productId: string): Promise<CatalogP
     include: CATALOG_INCLUDE,
   });
 
-  if (!product || !isProductUnexpired(product.harvestDate, product.shelfLifeDays)) {
+  const now = new Date();
+  if (!product || !isProductUnexpired(product.harvestDate, product.shelfLifeDays, now)) {
     throw AppError.notFound('Product not found');
   }
 
@@ -363,7 +480,7 @@ export async function getCatalogProductById(productId: string): Promise<CatalogP
   ]);
 
   const dto: CatalogProductDetailDto = {
-    ...toCatalogDto(product),
+    ...toCatalogDto(product, now),
     rating: {
       average: aggregate._avg.rating !== null ? Number(aggregate._avg.rating.toFixed(2)) : null,
       count: aggregate._count.id,
@@ -377,6 +494,9 @@ export async function getCatalogProductById(productId: string): Promise<CatalogP
     })),
   };
 
-  await redis.set(cacheKey, JSON.stringify(dto), 'EX', CATALOG_CACHE_TTL_SECONDS);
+  const cacheTtl = computeCacheTtlSeconds([dto], now);
+  if (cacheTtl > 0) {
+    await redis.set(cacheKey, JSON.stringify(dto), 'EX', cacheTtl);
+  }
   return dto;
 }

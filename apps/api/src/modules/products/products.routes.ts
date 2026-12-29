@@ -9,9 +9,12 @@ import {
   createFarmerProductController,
   deleteProductImageController,
   getFarmerProductController,
+  listApprovedProductsController,
   listFarmerProductsController,
   listPendingProductsController,
   rejectProductController,
+  setFarmerProductDiscountController,
+  toggleProductFeaturedController,
   updateFarmerProductController,
   uploadProductImageController,
 } from './products.controller.js';
@@ -21,6 +24,8 @@ import {
   productIdParamsSchema,
   productImageParamsSchema,
   rejectProductSchema,
+  setProductDiscountSchema,
+  toggleProductFeaturedSchema,
   updateProductSchema,
 } from './products.schema.js';
 
@@ -59,6 +64,14 @@ productsRouter.patch(
 );
 
 productsRouter.patch(
+  '/mine/:id/discount',
+  requireAuth,
+  requireApprovedFarmer,
+  validate({ params: productIdParamsSchema, body: setProductDiscountSchema }),
+  setFarmerProductDiscountController,
+);
+
+productsRouter.patch(
   '/mine/:id/archive',
   requireAuth,
   requireApprovedFarmer,
@@ -85,6 +98,8 @@ productsRouter.delete(
 
 productsRouter.get('/pending', requireAuth, requireRole('ADMIN'), listPendingProductsController);
 
+productsRouter.get('/approved', requireAuth, requireRole('ADMIN'), listApprovedProductsController);
+
 productsRouter.patch(
   '/:id/approve',
   requireAuth,
@@ -99,4 +114,12 @@ productsRouter.patch(
   requireRole('ADMIN'),
   validate({ params: productIdParamsSchema, body: rejectProductSchema }),
   rejectProductController,
+);
+
+productsRouter.patch(
+  '/:id/featured',
+  requireAuth,
+  requireRole('ADMIN'),
+  validate({ params: productIdParamsSchema, body: toggleProductFeaturedSchema }),
+  toggleProductFeaturedController,
 );

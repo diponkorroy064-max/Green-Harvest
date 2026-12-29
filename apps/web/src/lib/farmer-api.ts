@@ -37,6 +37,9 @@ export interface FarmerProduct {
   grade: string;
   harvestDate: string;
   shelfLifeDays: number;
+  discountPercent: number | null;
+  discountEndsAt: string | null;
+  isFeatured: boolean;
   status: ProductStatus;
   rejectionReason: string | null;
   category: {
@@ -131,6 +134,20 @@ export async function archiveFarmerProduct(productId: string): Promise<FarmerPro
     `/api/products/mine/${encodeURIComponent(productId)}/archive`,
     {
       method: 'PATCH',
+    },
+  );
+  return data.product;
+}
+
+export async function setFarmerProductDiscount(
+  productId: string,
+  input: { discountPercent: number | null; discountEndsAt?: string | null },
+): Promise<FarmerProduct> {
+  const data = await apiFetch<{ product: FarmerProduct }>(
+    `/api/products/mine/${encodeURIComponent(productId)}/discount`,
+    {
+      method: 'PATCH',
+      body: input,
     },
   );
   return data.product;

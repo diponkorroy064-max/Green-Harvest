@@ -83,6 +83,9 @@ erDiagram
         decimal stockQuantity "Decimal(10,3)"
         date harvestDate
         int shelfLifeDays
+        int discountPercent "nullable, 1 to 50"
+        datetime discountEndsAt "nullable"
+        boolean isFeatured "default false"
         string status "PENDING | APPROVED | REJECTED | ARCHIVED"
         string rejectionReason
         datetime createdAt
@@ -201,7 +204,7 @@ erDiagram
 - **`City`**: Supported delivery cities (`Dhaka`, `Rajshahi`, `Chattogram`) with localized names and the admin-managed per-city `deliveryFee` (`Decimal(10,2)`).
 - **`Address`**: Saved consumer delivery addresses linked to a `User` and a supported `City`.
 - **`Category`**: Bilingual (`name`, `nameBn`) produce taxonomy used to classify and filter listings.
-- **`Product`**: Farmer produce listing with `unitPrice` (`Decimal(10,2)`), `stockQuantity` (`Decimal(10,3)`), `harvestDate`, `shelfLifeDays`, and moderation `status` (`PENDING`, `APPROVED`, `REJECTED`, `ARCHIVED`); editing price or title returns `status` to `PENDING`, and items past `harvestDate + shelfLifeDays` cannot be ordered.
+- **`Product`**: Farmer produce listing with `unitPrice` (`Decimal(10,2)`), `stockQuantity` (`Decimal(10,3)`), `harvestDate`, `shelfLifeDays`, optional promotional `discountPercent` (`1`–`50`) with `discountEndsAt`, `isFeatured` flag (default `false`), and moderation `status` (`PENDING`, `APPROVED`, `REJECTED`, `ARCHIVED`); editing price or title returns `status` to `PENDING`, and items past `harvestDate + shelfLifeDays` cannot be ordered.
 - **`ProductImage`**: Ordered Cloudinary image assets belonging to a `Product`, with one primary image flag.
 - **`ProductCity`**: Join table mapping which supported cities a `Product` is available for delivery in (composite key on `productId`, `cityId`).
 - **`Order`**: Consumer Cash on Delivery (`COD`) order storing snapshotted `deliveryFee`, `subtotal`, `totalAmount` (`Decimal(10,2)`), current lifecycle `status`, and an immutable text `shippingAddressSnapshot` (with optional `addressId` reference).

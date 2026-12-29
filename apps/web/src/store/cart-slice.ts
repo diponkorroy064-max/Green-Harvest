@@ -79,6 +79,35 @@ const cartSlice = createSlice({
       const cityId = action.payload;
       state.items = state.items.filter((item) => item.cityIds.includes(cityId));
     },
+    syncCartItems(
+      state,
+      action: PayloadAction<
+        Array<{
+          productId: string;
+          title: string;
+          titleBn: string;
+          unitPrice: string;
+          maxStock: number;
+          imageUrl: string | null;
+          cityIds: string[];
+        }>
+      >,
+    ) {
+      const byId = new Map(action.payload.map((item) => [item.productId, item]));
+      for (const existing of state.items) {
+        const fresh = byId.get(existing.productId);
+        if (!fresh) continue;
+        existing.title = fresh.title;
+        existing.titleBn = fresh.titleBn;
+        existing.unitPrice = fresh.unitPrice;
+        existing.maxStock = fresh.maxStock;
+        existing.imageUrl = fresh.imageUrl;
+        existing.cityIds = fresh.cityIds;
+        if (fresh.maxStock > 0 && existing.quantity > fresh.maxStock) {
+          existing.quantity = Number(fresh.maxStock.toFixed(3));
+        }
+      }
+    },
     clearCart(state) {
       state.items = [];
     },
@@ -92,6 +121,7 @@ export const {
   updateCartQuantity,
   removeFromCart,
   removeUnavailableForCity,
+  syncCartItems,
   clearCart,
 } = cartSlice.actions;
 

@@ -43,6 +43,7 @@
     "description": "যাচাইকৃত কৃষকদের অ্যাডমিন-অনুমোদিত তাজা ফসল অর্ডার করুন ঢাকা, রাজশাহী ও চট্টগ্রামে সহজ ক্যাশ অন ডেলিভারিতে।",
     "primaryCta": "লগইন করুন",
     "secondaryCta": "নতুন অ্যাকাউন্ট খুলুন",
+    "browseProductsCta": "পণ্য দেখুন",
     "citiesLabel": "ডেলিভারি এলাকা",
     "cities": {
       "dhaka": "ঢাকা",
@@ -57,6 +58,30 @@
       "freshDesc": "ফসল তোলার তারিখ ও মেয়াদ দেখে শুধুমাত্র তাজা পণ্য অর্ডার করুন।",
       "codTitle": "সহজ ক্যাশ অন ডেলিভারি",
       "codDesc": "অগ্রিম পেমেন্ট ছাড়াই পণ্য বুঝে পেয়ে মূল্য পরিশোধ করুন।"
+    },
+    "sections": {
+      "viewAll": "সব দেখুন",
+      "categoriesTitle": "ক্যাটাগরি অনুযায়ী কেনাকাটা",
+      "categoriesSubtitle": "ক্যাটাগরি বেছে তাজা বাংলাদেশি কৃষিপণ্য খুঁজুন।",
+      "categoryCount": "{count}টি পণ্য",
+      "dealsTitle": "আজকের ছাড়ের অফার",
+      "dealsSubtitle": "সীমিত সময়ের জন্য সক্রিয় খামার ছাড়।",
+      "featuredTitle": "বিশেষ নির্বাচিত পণ্য",
+      "featuredSubtitle": "যাচাইকৃত খামার থেকে অ্যাডমিন নির্বাচিত সেরা ফসল।",
+      "freshHarvestTitle": "সদ্য সংগৃহীত ফসল",
+      "freshHarvestSubtitle": "মাঠ থেকে সদ্য তোলা সবচেয়ে তাজা কৃষিপণ্য।",
+      "bestSellersTitle": "সবচেয়ে জনপ্রিয় পণ্য",
+      "bestSellersSubtitle": "সফল ডেলিভারির ভিত্তিতে ক্রেতাদের পছন্দের শীর্ষ পণ্য।",
+      "farmersTitle": "যাচাইকৃত কৃষক ও খামার",
+      "farmersSubtitle": "সরাসরি খামার থেকে তাজা পণ্য সরবরাহকারী বিশ্বস্ত কৃষক।",
+      "farmerProductCount": "{count}টি সক্রিয় পণ্য",
+      "reviewsTitle": "ক্রেতাদের সাম্প্রতিক রিভিউ",
+      "reviewsSubtitle": "ডেলিভারি সম্পন্ন অর্ডার থেকে যাচাইকৃত মতামত।",
+      "errorTitle": "হোম পেজের তথ্য লোড করা যায়নি",
+      "errorDescription": "এই মুহূর্তে এপিআই সার্ভারের সাথে সংযোগ পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।",
+      "addToCart": "কার্টে যোগ করুন",
+      "addedToCart": "যোগ হয়েছে!",
+      "discountBadge": "{percent}% ছাড়"
     }
   },
   "Auth": {
@@ -311,7 +336,14 @@
     },
     "payoutItemsCount": "{count}টি আইটেম",
     "payoutReferenceLabel": "রেফারেন্স",
-    "paidAtLabel": "পরিশোধের তারিখ"
+    "paidAtLabel": "পরিশোধের তারিখ",
+    "discountSectionTitle": "ছাড়ের অফার (অনুমোদন বাতিল হবে না)",
+    "discountPercentLabel": "ছাড় % (১–৫০)",
+    "discountEndsAtLabel": "ছাড়ের শেষ সময়",
+    "setDiscountButton": "ছাড় সংরক্ষণ করুন",
+    "removeDiscountButton": "ছাড় মুছুন",
+    "activeDiscountBadge": "{percent}% ছাড় ({date} পর্যন্ত)",
+    "discountValidationError": "১ থেকে ৫০-এর মধ্যে পূর্ণসংখ্যা ছাড় এবং ভবিষ্যতের শেষ তারিখ দিন।"
   },
   "Admin": {
     "navFarmers": "সারসংক্ষেপ ও কৃষক",
@@ -366,6 +398,12 @@
     "referenceLabel": "রেফারেন্স (ঐচ্ছিক)",
     "markPaidNowLabel": "সরাসরি পরিশোধিত হিসেবে চিহ্নিত করুন",
     "createPayoutButton": "পেআউট তৈরি করুন",
-    "markAsPaidButton": "পরিশোধিত চিহ্নিত করুন"
+    "markAsPaidButton": "পরিশোধিত চিহ্নিত করুন",
+    "approvedProductsTitle": "অনুমোদিত পণ্যসমূহ (ফিচার্ড)",
+    "approvedProductsSubtitle": "হোম পেজে দেখানোর জন্য অনুমোদিত পণ্য ফিচার্ড বা আনফিচার্ড করুন।",
+    "approvedProductsEmpty": "এখনও কোনো অনুমোদিত পণ্য নেই।",
+    "featuredBadge": "ফিচার্ড",
+    "markFeaturedButton": "ফিচার্ড করুন",
+    "removeFeaturedButton": "ফিচার্ড সরান"
   }
 }

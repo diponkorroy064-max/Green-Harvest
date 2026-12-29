@@ -420,9 +420,19 @@ export function CatalogBrowser() {
                     </CardHeader>
 
                     <CardContent className="flex flex-col gap-2">
-                      <p className="text-lg font-bold text-brand-800">
-                        {t('pricePerUnit', { price: product.unitPrice, unit: product.unit })}
-                      </p>
+                      <div className="flex flex-wrap items-baseline gap-2">
+                        <p className="text-lg font-bold text-brand-800">
+                          {t('pricePerUnit', {
+                            price: product.effectiveUnitPrice,
+                            unit: product.unit,
+                          })}
+                        </p>
+                        {product.discountPercent !== null ? (
+                          <span className="text-xs text-ink-muted line-through">
+                            ৳{product.unitPrice}
+                          </span>
+                        ) : null}
+                      </div>
                       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted">
                         <span>
                           {t('stockLabel', { stock: product.stockQuantity, unit: product.unit })}

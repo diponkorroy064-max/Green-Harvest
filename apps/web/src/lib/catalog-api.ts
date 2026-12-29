@@ -25,6 +25,10 @@ export interface CatalogProduct {
   description: string;
   descriptionBn: string;
   unitPrice: string;
+  effectiveUnitPrice: string;
+  discountPercent: number | null;
+  discountEndsAt: string | null;
+  isFeatured: boolean;
   unit: string;
   stockQuantity: string;
   grade: string;
@@ -123,4 +127,16 @@ export async function fetchCatalogProducts(query: CatalogQueryInput): Promise<Ca
     method: 'GET',
     skipAuthRefresh: true,
   });
+}
+
+export async function refreshCatalogProducts(productIds: string[]): Promise<CatalogProduct[]> {
+  if (productIds.length === 0) {
+    return [];
+  }
+  const data = await apiFetch<{ items: CatalogProduct[] }>('/api/catalog/refresh', {
+    method: 'POST',
+    body: JSON.stringify({ productIds }),
+    skipAuthRefresh: true,
+  });
+  return data.items;
 }

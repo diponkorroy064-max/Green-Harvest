@@ -19,8 +19,10 @@ import {
 } from '@/components/ui';
 import {
   approvePendingProduct,
+  fetchApprovedProducts,
   fetchPendingProducts,
   rejectPendingProduct,
+  toggleProductFeatured,
   type PendingProduct,
 } from '@/lib/admin-api';
 import { ApiClientError } from '@/lib/api-client';
@@ -36,6 +38,7 @@ function AdminProductsInner() {
   const isBn = locale === 'bn';
 
   const [products, setProducts] = useState<PendingProduct[]>([]);
+  const [approvedProducts, setApprovedProducts] = useState<PendingProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -46,8 +49,12 @@ function AdminProductsInner() {
     setLoading(true);
     setLoadError(false);
     try {
-      const list = await fetchPendingProducts();
-      setProducts(list);
+      const [pendingList, approvedList] = await Promise.all([
+        fetchPendingProducts(),
+        fetchApprovedProducts(),
+      ]);
+      setProducts(pendingList);
+      setApprovedProducts(approvedList);
     } catch {
       setLoadError(true);
     } finally {
@@ -64,7 +71,22 @@ function AdminProductsInner() {
     setBusyId(id);
     try {
       await approvePendingProduct(id);
-      setProducts((prev) => prev.filter((p) => p.id !== id));
+      await loadPending();
+    } catch (err: unknown) {
+      setActionError(err instanceof ApiClientError ? err.message : tAuth('genericError'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleToggleFeatured = async (product: PendingProduct) => {
+    setActionError(null);
+    setBusyId(product.id);
+    try {
+      const updated = await toggleProductFeatured(product.id, !product.isFeatured);
+      setApprovedProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? { ...p, isFeatured: updated.isFeatured } : p)),
+      );
     } catch (err: unknown) {
       setActionError(err instanceof ApiClientError ? err.message : tAuth('genericError'));
     } finally {
@@ -222,6 +244,63 @@ function AdminProductsInner() {
           </div>
         )}
       </div>
+
+      {/* Approved Products — Featured Toggle */}
+      <section className="mt-10 border-t border-line pt-8">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight text-ink">
+            {t('approvedProductsTitle')}
+          </h2>
+          <p className="mt-1 text-sm text-ink-muted">{t('approvedProductsSubtitle')}</p>
+        </div>
+
+        <div className="mt-4">
+          {approvedProducts.length === 0 ? (
+            <EmptyState
+              title={t('approvedProductsEmpty')}
+              description={t('approvedProductsSubtitle')}
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {approvedProducts.map((product) => {
+                const isBusy = busyId === product.id;
+                const displayTitle = isBn ? product.titleBn : product.title;
+
+                return (
+                  <Card key={product.id}>
+                    <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <CardTitle className="text-base">{displayTitle}</CardTitle>
+                        <CardDescription>
+                          ৳{product.unitPrice} / {product.unit} ·{' '}
+                          {product.farmer.farmName ?? product.farmer.name}
+                          {product.discountPercent !== null
+                            ? ` · ${product.discountPercent}% off`
+                            : ''}
+                        </CardDescription>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {product.isFeatured ? (
+                          <Badge variant="brand">{t('featuredBadge')}</Badge>
+                        ) : null}
+                        <Button
+                          variant={product.isFeatured ? 'outline' : 'primary'}
+                          size="sm"
+                          loading={isBusy}
+                          disabled={busyId !== null}
+                          onClick={() => void handleToggleFeatured(product)}
+                        >
+                          {product.isFeatured ? t('removeFeaturedButton') : t('markFeaturedButton')}
+                        </Button>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
     </main>
   );
 }

@@ -251,7 +251,7 @@ function CheckoutInner() {
               {t('goToDashboard')}
             </Link>
             <Link
-              href="/"
+              href="/products"
               className="inline-flex h-10 items-center justify-center rounded-lg border border-line bg-surface-card px-4 text-sm font-medium text-ink hover:bg-brand-50"
             >
               {t('continueShopping')}
@@ -270,7 +270,7 @@ function CheckoutInner() {
           description={tCart('emptyDescription')}
           action={
             <Link
-              href="/"
+              href="/products"
               className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800"
             >
               {tCart('browseCatalog')}

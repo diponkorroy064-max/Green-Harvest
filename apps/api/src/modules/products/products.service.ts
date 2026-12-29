@@ -20,6 +20,8 @@ import type {
   CreateProductInput,
   ListOwnProductsQuery,
   RejectProductInput,
+  SetProductDiscountInput,
+  ToggleProductFeaturedInput,
   UpdateProductInput,
 } from './products.schema.js';
 
@@ -37,6 +39,9 @@ export interface ProductDto {
   grade: string;
   harvestDate: string;
   shelfLifeDays: number;
+  discountPercent: number | null;
+  discountEndsAt: string | null;
+  isFeatured: boolean;
   status: ProductStatus;
   rejectionReason: string | null;
   category: {
@@ -110,6 +115,9 @@ function toProductDto(product: ProductWithRelations): ProductDto {
     grade: product.grade,
     harvestDate: product.harvestDate.toISOString().slice(0, 10),
     shelfLifeDays: product.shelfLifeDays,
+    discountPercent: product.discountPercent,
+    discountEndsAt: product.discountEndsAt ? product.discountEndsAt.toISOString() : null,
+    isFeatured: product.isFeatured,
     status: product.status,
     rejectionReason: product.rejectionReason,
     category: product.category,
@@ -271,6 +279,40 @@ export async function updateFarmerProduct(
       },
       include: PRODUCT_INCLUDE,
     });
+  });
+
+  await invalidateCatalogCache();
+  return toProductDto(updated);
+}
+
+export async function setFarmerProductDiscount(
+  farmerId: string,
+  productId: string,
+  input: SetProductDiscountInput,
+): Promise<ProductDto> {
+  const existing = await prisma.product.findFirst({
+    where: { id: productId, farmerId },
+    select: { id: true, status: true },
+  });
+
+  if (!existing) {
+    throw AppError.notFound('Product not found');
+  }
+
+  if (existing.status === ProductStatus.ARCHIVED) {
+    throw AppError.badRequest('Cannot set a discount on an archived product');
+  }
+
+  const updated = await prisma.product.update({
+    where: { id: productId },
+    data:
+      input.discountPercent === null
+        ? { discountPercent: null, discountEndsAt: null }
+        : {
+            discountPercent: input.discountPercent,
+            discountEndsAt: input.discountEndsAt ?? null,
+          },
+    include: PRODUCT_INCLUDE,
   });
 
   await invalidateCatalogCache();
@@ -518,6 +560,77 @@ export async function rejectProduct(
 
   if (updated.count === 0) {
     throw AppError.conflict('Only PENDING products can be rejected');
+  }
+
+  const product = await prisma.product.findUniqueOrThrow({
+    where: { id: productId },
+    include: PRODUCT_INCLUDE,
+  });
+
+  await invalidateCatalogCache();
+  return toProductDto(product);
+}
+
+export async function listApprovedProducts(): Promise<PendingProductDto[]> {
+  const products = await prisma.product.findMany({
+    where: { status: ProductStatus.APPROVED },
+    orderBy: [{ isFeatured: 'desc' }, { updatedAt: 'desc' }],
+    include: {
+      ...PRODUCT_INCLUDE,
+      farmer: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          farmerProfile: {
+            select: {
+              farmName: true,
+              district: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return products.map((product) => ({
+    ...toProductDto(product),
+    farmer: {
+      id: product.farmer.id,
+      name: product.farmer.name,
+      email: product.farmer.email,
+      farmName: product.farmer.farmerProfile?.farmName ?? null,
+      district: product.farmer.farmerProfile?.district ?? null,
+    },
+  }));
+}
+
+export async function toggleProductFeatured(
+  productId: string,
+  input: ToggleProductFeaturedInput,
+): Promise<ProductDto> {
+  const existing = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { id: true, status: true },
+  });
+
+  if (!existing) {
+    throw AppError.notFound('Product not found');
+  }
+
+  if (existing.status !== ProductStatus.APPROVED) {
+    throw AppError.conflict(
+      `Only APPROVED products can be featured (current status: ${existing.status})`,
+    );
+  }
+
+  const updated = await prisma.product.updateMany({
+    where: { id: productId, status: ProductStatus.APPROVED },
+    data: { isFeatured: input.isFeatured },
+  });
+
+  if (updated.count === 0) {
+    throw AppError.conflict('Only APPROVED products can be featured');
   }
 
   const product = await prisma.product.findUniqueOrThrow({

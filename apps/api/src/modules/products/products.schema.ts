@@ -51,9 +51,49 @@ export const rejectProductSchema = z.object({
   reason: z.string().trim().min(3, 'Rejection reason must be at least 3 characters').max(500),
 });
 
+export const setProductDiscountSchema = z
+  .object({
+    discountPercent: z.coerce
+      .number()
+      .int('Discount percent must be a whole number')
+      .min(1, 'Discount must be between 1% and 50%')
+      .max(50, 'Discount must be between 1% and 50%')
+      .nullable(),
+    discountEndsAt: z.coerce.date().nullable().optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.discountPercent === null) {
+      return;
+    }
+    if (!data.discountEndsAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountEndsAt'],
+        message: 'Discount end date is required when setting a discount',
+      });
+      return;
+    }
+    if (data.discountEndsAt.getTime() <= Date.now()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountEndsAt'],
+        message: 'Discount end date must be in the future',
+      });
+    }
+  });
+
+export const toggleProductFeaturedSchema = z
+  .object({
+    isFeatured: z.boolean(),
+  })
+  .strict();
+
 export type ProductIdParams = z.infer<typeof productIdParamsSchema>;
 export type ProductImageParams = z.infer<typeof productImageParamsSchema>;
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 export type UpdateProductInput = z.infer<typeof updateProductSchema>;
 export type ListOwnProductsQuery = z.infer<typeof listOwnProductsQuerySchema>;
 export type RejectProductInput = z.infer<typeof rejectProductSchema>;
+export type SetProductDiscountInput = z.infer<typeof setProductDiscountSchema>;
+export type ToggleProductFeaturedInput = z.infer<typeof toggleProductFeaturedSchema>;

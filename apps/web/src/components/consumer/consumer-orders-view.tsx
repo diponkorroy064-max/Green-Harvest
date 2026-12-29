@@ -159,7 +159,7 @@ function ConsumerOrdersInner() {
               description={tOrders('emptyDescription')}
               action={
                 <Link
-                  href="/"
+                  href="/products"
                   className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800"
                 >
                   {tCart('browseCatalog')}

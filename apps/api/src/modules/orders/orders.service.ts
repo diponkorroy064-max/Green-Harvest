@@ -10,6 +10,7 @@ import {
 import { AppError } from '../../lib/app-error.js';
 import { enqueue } from '../../lib/jobs/index.js';
 import type { MailLocale } from '../../lib/mailer/index.js';
+import { computeEffectivePrice } from '../../lib/pricing.js';
 import { prisma } from '../../lib/prisma.js';
 import { invalidateCatalogCache, isProductUnexpired } from '../catalog/catalog.service.js';
 import type {
@@ -381,7 +382,13 @@ export async function createOrder(
           throw AppError.conflict(`Insufficient stock for product "${product.title}"`);
         }
 
-        const unitPrice = product.unitPrice.toDecimalPlaces(2);
+        const pricing = computeEffectivePrice(
+          product.unitPrice,
+          product.discountPercent,
+          product.discountEndsAt,
+          now,
+        );
+        const unitPrice = pricing.effectiveUnitPrice;
         const lineTotal = unitPrice.mul(reqItem.quantity).toDecimalPlaces(2);
         const commissionAmount = lineTotal.mul(commissionRate).div(100).toDecimalPlaces(2);
         subtotal = subtotal.add(lineTotal);

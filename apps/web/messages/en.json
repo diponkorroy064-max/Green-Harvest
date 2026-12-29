@@ -43,6 +43,7 @@
     "description": "Order admin-approved fresh produce from verified farmers with Cash on Delivery across Dhaka, Rajshahi, and Chattogram.",
     "primaryCta": "Sign in",
     "secondaryCta": "Create Account",
+    "browseProductsCta": "Browse Products",
     "citiesLabel": "Delivery Cities",
     "cities": {
       "dhaka": "Dhaka",
@@ -57,6 +58,30 @@
       "freshDesc": "Listings track harvest date and shelf life so expired produce is never orderable.",
       "codTitle": "Simple Cash on Delivery",
       "codDesc": "Inspect your fresh produce at delivery and pay with Cash on Delivery."
+    },
+    "sections": {
+      "viewAll": "View all",
+      "categoriesTitle": "Shop by Category",
+      "categoriesSubtitle": "Explore fresh Bangladeshi produce organized by category.",
+      "categoryCount": "{count} items",
+      "dealsTitle": "Today's Deals",
+      "dealsSubtitle": "Limited-time farm discounts currently active.",
+      "featuredTitle": "Featured Produce",
+      "featuredSubtitle": "Admin-picked highlights from verified farms.",
+      "freshHarvestTitle": "Fresh Harvest",
+      "freshHarvestSubtitle": "Most recently harvested produce straight from the fields.",
+      "bestSellersTitle": "Best Sellers",
+      "bestSellersSubtitle": "Top ordered produce from completed deliveries.",
+      "farmersTitle": "Verified Farmers",
+      "farmersSubtitle": "Trusted local farms supplying fresh produce.",
+      "farmerProductCount": "{count} active listings",
+      "reviewsTitle": "Latest Buyer Reviews",
+      "reviewsSubtitle": "Verified feedback from delivered orders.",
+      "errorTitle": "Could not load home showcase",
+      "errorDescription": "Unable to reach the marketplace API right now. Please try again.",
+      "addToCart": "Add to Cart",
+      "addedToCart": "Added!",
+      "discountBadge": "{percent}% OFF"
     }
   },
   "Auth": {
@@ -311,7 +336,14 @@
     },
     "payoutItemsCount": "{count} items",
     "payoutReferenceLabel": "Reference",
-    "paidAtLabel": "Paid on"
+    "paidAtLabel": "Paid on",
+    "discountSectionTitle": "Promotional Discount (does not reset approval)",
+    "discountPercentLabel": "Discount % (1-50)",
+    "discountEndsAtLabel": "Discount ends at",
+    "setDiscountButton": "Save Discount",
+    "removeDiscountButton": "Remove Discount",
+    "activeDiscountBadge": "{percent}% off until {date}",
+    "discountValidationError": "Enter a whole discount between 1 and 50 and a future end date."
   },
   "Admin": {
     "navFarmers": "Summary & Farmers",
@@ -366,6 +398,12 @@
     "referenceLabel": "Reference (optional)",
     "markPaidNowLabel": "Mark as paid immediately",
     "createPayoutButton": "Create Payout",
-    "markAsPaidButton": "Mark Paid"
+    "markAsPaidButton": "Mark Paid",
+    "approvedProductsTitle": "Approved Products (Featured)",
+    "approvedProductsSubtitle": "Toggle featured status for approved produce shown on the home page.",
+    "approvedProductsEmpty": "No approved products yet.",
+    "featuredBadge": "Featured",
+    "markFeaturedButton": "Mark Featured",
+    "removeFeaturedButton": "Remove Featured"
   }
 }

@@ -43,6 +43,9 @@ interface SeedProduct {
   unit: string;
   stockQuantity: string;
   shelfLifeDays: number;
+  discountPercent?: number;
+  discountDaysFromNow?: number;
+  isFeatured?: boolean;
   cityNames: readonly string[];
 }
 
@@ -79,6 +82,9 @@ const PRODUCTS: readonly SeedProduct[] = [
     unit: 'kg',
     stockQuantity: '120.000',
     shelfLifeDays: 7,
+    discountPercent: 15,
+    discountDaysFromNow: 7,
+    isFeatured: true,
     cityNames: ['Dhaka', 'Rajshahi', 'Chattogram'],
   },
   {
@@ -94,6 +100,9 @@ const PRODUCTS: readonly SeedProduct[] = [
     unit: 'kg',
     stockQuantity: '65.000',
     shelfLifeDays: 4,
+    discountPercent: 10,
+    discountDaysFromNow: 5,
+    isFeatured: true,
     cityNames: ['Dhaka', 'Rajshahi'],
   },
   {
@@ -124,6 +133,8 @@ const PRODUCTS: readonly SeedProduct[] = [
     unit: 'kg',
     stockQuantity: '150.000',
     shelfLifeDays: 6,
+    discountPercent: 20,
+    discountDaysFromNow: 4,
     cityNames: ['Dhaka', 'Rajshahi', 'Chattogram'],
   },
   {
@@ -139,6 +150,7 @@ const PRODUCTS: readonly SeedProduct[] = [
     unit: 'kg',
     stockQuantity: '300.000',
     shelfLifeDays: 180,
+    isFeatured: true,
     cityNames: ['Dhaka', 'Rajshahi', 'Chattogram'],
   },
   {
@@ -229,6 +241,9 @@ const PRODUCTS: readonly SeedProduct[] = [
     unit: 'kg',
     stockQuantity: '45.000',
     shelfLifeDays: 365,
+    discountPercent: 12,
+    discountDaysFromNow: 14,
+    isFeatured: true,
     cityNames: ['Dhaka', 'Rajshahi', 'Chattogram'],
   },
   {
@@ -462,6 +477,13 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
       throw new Error(`Missing farmer or category reference for product ${item.id}`);
     }
 
+    const discountPercent = item.discountPercent ?? null;
+    const discountEndsAt =
+      item.discountPercent !== undefined && item.discountDaysFromNow !== undefined
+        ? new Date(harvestDate.getTime() + item.discountDaysFromNow * 24 * 60 * 60 * 1000)
+        : null;
+    const isFeatured = item.isFeatured ?? false;
+
     await prisma.product.upsert({
       where: { id: item.id },
       update: {
@@ -476,6 +498,9 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
         stockQuantity: item.stockQuantity,
         harvestDate,
         shelfLifeDays: item.shelfLifeDays,
+        discountPercent,
+        discountEndsAt,
+        isFeatured,
         status: ProductStatus.APPROVED,
       },
       create: {
@@ -491,6 +516,9 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
         stockQuantity: item.stockQuantity,
         harvestDate,
         shelfLifeDays: item.shelfLifeDays,
+        discountPercent,
+        discountEndsAt,
+        isFeatured,
         status: ProductStatus.APPROVED,
       },
     });

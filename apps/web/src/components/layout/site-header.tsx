@@ -56,7 +56,7 @@ export function SiteHeader() {
 
         <nav aria-label={tNav('ariaLabel')} className="hidden items-center gap-5 md:flex">
           <Link
-            href="/"
+            href="/products"
             className="text-sm font-medium text-ink-muted transition-colors hover:text-brand-800"
           >
             {tNav('catalog')}
@@ -135,7 +135,7 @@ export function SiteHeader() {
         >
           <div className="flex flex-col gap-2">
             <Link
-              href="/"
+              href="/products"
               onClick={() => setMenuOpen(false)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50"
             >

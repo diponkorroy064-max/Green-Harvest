@@ -3,6 +3,8 @@ node_modules/
 .pnpm-store/
 
 # Environment variables (never commit secrets)
+.env
+.env.*
 !.env.example
 
 # Build outputs
@@ -33,4 +35,5 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
-config.bat
+
+.vercel

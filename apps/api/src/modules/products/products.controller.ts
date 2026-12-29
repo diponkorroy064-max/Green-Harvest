@@ -6,6 +6,8 @@ import type {
   ProductIdParams,
   ProductImageParams,
   RejectProductInput,
+  SetProductDiscountInput,
+  ToggleProductFeaturedInput,
   UpdateProductInput,
 } from './products.schema.js';
 import {
@@ -14,9 +16,12 @@ import {
   createFarmerProduct,
   deleteProductImage,
   getFarmerProductById,
+  listApprovedProducts,
   listFarmerProducts,
   listPendingProducts,
   rejectProduct,
+  setFarmerProductDiscount,
+  toggleProductFeatured,
   updateFarmerProduct,
   uploadProductImage,
 } from './products.service.js';
@@ -55,6 +60,19 @@ export async function updateFarmerProductController(req: Request, res: Response)
   const { id } = req.validated?.params as ProductIdParams;
   const input = req.validated?.body as UpdateProductInput;
   const product = await updateFarmerProduct(req.auth.userId, id, input);
+  res.status(200).json({ product });
+}
+
+export async function setFarmerProductDiscountController(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  if (!req.auth) {
+    throw AppError.unauthorized('Authentication required');
+  }
+  const { id } = req.validated?.params as ProductIdParams;
+  const input = req.validated?.body as SetProductDiscountInput;
+  const product = await setFarmerProductDiscount(req.auth.userId, id, input);
   res.status(200).json({ product });
 }
 
@@ -103,5 +121,17 @@ export async function rejectProductController(req: Request, res: Response): Prom
   const { id } = req.validated?.params as ProductIdParams;
   const input = req.validated?.body as RejectProductInput;
   const product = await rejectProduct(id, input);
+  res.status(200).json({ product });
+}
+
+export async function listApprovedProductsController(_req: Request, res: Response): Promise<void> {
+  const products = await listApprovedProducts();
+  res.status(200).json({ products });
+}
+
+export async function toggleProductFeaturedController(req: Request, res: Response): Promise<void> {
+  const { id } = req.validated?.params as ProductIdParams;
+  const input = req.validated?.body as ToggleProductFeaturedInput;
+  const product = await toggleProductFeatured(id, input);
   res.status(200).json({ product });
 }

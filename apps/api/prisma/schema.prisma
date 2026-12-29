@@ -153,6 +153,9 @@ model Product {
   grade           String        @default("A")
   harvestDate     DateTime      @db.Date
   shelfLifeDays   Int
+  discountPercent Int?
+  discountEndsAt  DateTime?
+  isFeatured      Boolean       @default(false)
   status          ProductStatus @default(PENDING)
   rejectionReason String?
   createdAt       DateTime      @default(now())
@@ -169,6 +172,8 @@ model Product {
   @@index([categoryId])
   @@index([status])
   @@index([status, harvestDate])
+  @@index([status, isFeatured])
+  @@index([status, discountEndsAt])
 }
 
 model ProductImage {

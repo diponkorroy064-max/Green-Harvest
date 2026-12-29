@@ -5,7 +5,11 @@ import {
   updateAddressSchema,
 } from '../addresses/addresses.schema.js';
 import { requestOtpSchema, verifyOtpSchema } from '../auth/auth.schema.js';
-import { catalogIdParamsSchema, catalogListQuerySchema } from '../catalog/catalog.schema.js';
+import {
+  catalogIdParamsSchema,
+  catalogListQuerySchema,
+  catalogRefreshBodySchema,
+} from '../catalog/catalog.schema.js';
 import {
   categoryIdParamsSchema,
   createCategorySchema,
@@ -17,6 +21,7 @@ import {
   farmerProfileIdParamsSchema,
   rejectFarmerProfileSchema,
 } from '../farmers/farmers.schema.js';
+import { homeQuerySchema } from '../home/home.schema.js';
 import {
   cancelOrderSchema,
   createOrderSchema,
@@ -36,6 +41,8 @@ import {
   productIdParamsSchema,
   productImageParamsSchema,
   rejectProductSchema,
+  setProductDiscountSchema,
+  toggleProductFeaturedSchema,
   updateProductSchema,
 } from '../products/products.schema.js';
 import { createReviewSchema } from '../reviews/reviews.schema.js';
@@ -235,6 +242,29 @@ function buildRouteDefinitions(): RouteDocDefinition[] {
       successDescription: 'Authenticated user details',
     },
 
+    // Home
+    {
+      method: 'get',
+      path: '/api/home',
+      tag: 'Catalog',
+      summary:
+        'Get home page sections (categories, deals, featured, freshHarvest, bestSellers, farmers, latestReviews)',
+      auth: 'public',
+      query: homeQuerySchema,
+      successDescription: 'Home page showcase data (cached per city, max 8 per list)',
+    },
+
+    // Home
+    {
+      method: 'get',
+      path: '/api/home',
+      tag: 'Catalog',
+      summary: 'Get home page sections (categories, deals, featured, freshHarvest, bestSellers, farmers, latestReviews)',
+      auth: 'public',
+      query: homeQuerySchema,
+      successDescription: 'Home page showcase data (cached per city, max 8 per list)',
+    },
+
     // Catalog
     {
       method: 'get',
@@ -244,6 +274,15 @@ function buildRouteDefinitions(): RouteDocDefinition[] {
       auth: 'public',
       query: catalogListQuerySchema,
       successDescription: 'Paginated catalog products',
+    },
+    {
+      method: 'post',
+      path: '/api/catalog/refresh',
+      tag: 'Catalog',
+      summary: 'Refresh effective prices, stock, and city availability for cart product IDs',
+      auth: 'public',
+      body: catalogRefreshBodySchema,
+      successDescription: 'Fresh catalog items for cart synchronization',
     },
     {
       method: 'get',
@@ -470,6 +509,16 @@ function buildRouteDefinitions(): RouteDocDefinition[] {
     },
     {
       method: 'patch',
+      path: '/api/products/mine/{id}/discount',
+      tag: 'Products',
+      summary: 'Set or remove a discount with end date on own product (does not reset approval)',
+      auth: 'approved-farmer',
+      params: productIdParamsSchema,
+      body: setProductDiscountSchema,
+      successDescription: 'Updated product discount',
+    },
+    {
+      method: 'patch',
       path: '/api/products/mine/{id}/archive',
       tag: 'Products',
       summary: 'Archive own product listing (Approved Farmer)',
@@ -506,6 +555,14 @@ function buildRouteDefinitions(): RouteDocDefinition[] {
       successDescription: 'Pending products',
     },
     {
+      method: 'get',
+      path: '/api/products/approved',
+      tag: 'Products',
+      summary: 'List approved products for featuring (Admin)',
+      auth: 'admin',
+      successDescription: 'Approved products',
+    },
+    {
       method: 'patch',
       path: '/api/products/{id}/approve',
       tag: 'Products',
@@ -523,6 +580,16 @@ function buildRouteDefinitions(): RouteDocDefinition[] {
       params: productIdParamsSchema,
       body: rejectProductSchema,
       successDescription: 'Rejected product',
+    },
+    {
+      method: 'patch',
+      path: '/api/products/{id}/featured',
+      tag: 'Products',
+      summary: 'Toggle isFeatured on an APPROVED product (Admin)',
+      auth: 'admin',
+      params: productIdParamsSchema,
+      body: toggleProductFeaturedSchema,
+      successDescription: 'Updated featured flag',
     },
 
     // Orders

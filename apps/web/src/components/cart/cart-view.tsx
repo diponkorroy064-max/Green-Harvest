@@ -15,7 +15,7 @@ import {
   LoadingState,
 } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
-import { fetchPublicCities, type PublicCity } from '@/lib/catalog-api';
+import { fetchPublicCities, refreshCatalogProducts, type PublicCity } from '@/lib/catalog-api';
 import type { AppDispatch, RootState } from '@/store';
 import {
   clearCart,
@@ -25,6 +25,7 @@ import {
   selectCartItems,
   selectUnavailableItemsForCity,
   setSelectedCity,
+  syncCartItems,
   updateCartQuantity,
 } from '@/store/cart-slice';
 
@@ -54,6 +55,41 @@ export function CartView() {
       active = false;
     };
   }, []);
+
+  const itemIdsKey = items.map((i) => i.productId).join(',');
+
+  useEffect(() => {
+    if (!hydrated || !itemIdsKey) {
+      return;
+    }
+    let active = true;
+    const ids = itemIdsKey.split(',');
+    refreshCatalogProducts(ids)
+      .then((freshItems) => {
+        if (!active || freshItems.length === 0) return;
+        dispatch(
+          syncCartItems(
+            freshItems.map((p) => {
+              const primaryImage = p.images.find((img) => img.isPrimary) ?? p.images[0] ?? null;
+              return {
+                productId: p.id,
+                title: p.title,
+                titleBn: p.titleBn,
+                unitPrice: p.effectiveUnitPrice,
+                maxStock: Number(p.stockQuantity),
+                imageUrl: primaryImage?.url ?? null,
+                cityIds: p.cities.map((c) => c.id),
+              };
+            }),
+          ),
+        );
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [hydrated, itemIdsKey, dispatch]);
 
   if (!hydrated) {
     return (
@@ -142,7 +178,7 @@ export function CartView() {
             description={t('emptyDescription')}
             action={
               <Link
-                href="/"
+                href="/products"
                 className="inline-flex h-10 items-center justify-center rounded-lg bg-brand-700 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-800"
               >
                 {t('browseCatalog')}
