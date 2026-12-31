@@ -37,6 +37,16 @@ export function OtpAuthForm({ mode }: OtpAuthFormProps) {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [role, setRole] = useState<RegisterableRole>('CONSUMER');
+
+  useEffect(() => {
+    if (mode !== 'register' || typeof window === 'undefined') {
+      return;
+    }
+    const roleParam = new URLSearchParams(window.location.search).get('role')?.toUpperCase();
+    if (roleParam === 'FARMER' || roleParam === 'CONSUMER') {
+      setRole(roleParam);
+    }
+  }, [mode]);
   const [needsRegistrationFields, setNeedsRegistrationFields] = useState(mode === 'register');
   const [cooldown, setCooldown] = useState(0);
   const [submitting, setSubmitting] = useState(false);

@@ -12,6 +12,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { catalogRouter } from './modules/catalog/catalog.routes.js';
 import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { citiesRouter } from './modules/cities/cities.routes.js';
+import { contactRouter } from './modules/contact/contact.routes.js';
 import { docsRouter } from './modules/docs/docs.routes.js';
 import { farmersRouter } from './modules/farmers/farmers.routes.js';
 import { homeRouter } from './modules/home/home.routes.js';
@@ -57,6 +58,7 @@ export function createApp(): Express {
   app.use('/api/catalog', catalogRouter);
   app.use('/api/cities', citiesRouter);
   app.use('/api/categories', categoriesRouter);
+  app.use('/api/contact', contactRouter);
   app.use('/api/farmers', farmersRouter);
   app.use('/api/home', homeRouter);
   app.use('/api/orders', ordersRouter);

@@ -259,7 +259,8 @@ function buildRouteDefinitions(): RouteDocDefinition[] {
       method: 'get',
       path: '/api/home',
       tag: 'Catalog',
-      summary: 'Get home page sections (categories, deals, featured, freshHarvest, bestSellers, farmers, latestReviews)',
+      summary:
+        'Get home page sections (categories, deals, featured, freshHarvest, bestSellers, farmers, latestReviews)',
       auth: 'public',
       query: homeQuerySchema,
       successDescription: 'Home page showcase data (cached per city, max 8 per list)',

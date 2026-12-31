@@ -23,6 +23,16 @@ export interface JobPayloadMap {
     newStatus: OrderStatus;
     note?: string;
   };
+  'contact.received': {
+    to: string;
+    replyTo: string;
+    messageId: string;
+    name: string;
+    email: string;
+    phone?: string;
+    subject: string;
+    message: string;
+  };
 }
 
 export type JobName = keyof JobPayloadMap;

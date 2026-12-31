@@ -1,5 +1,6 @@
 import { logger } from '../logger.js';
 import {
+  renderContactMessageEmail,
   renderOrderPlacedEmail,
   renderOrderStatusChangedEmail,
   sendTemplateMail,
@@ -51,4 +52,16 @@ registerJobHandler('order.statusChanged', async (payload) => {
     ...(payload.note !== undefined ? { note: payload.note } : {}),
   });
   await sendTemplateMail(payload.to, template);
+});
+
+registerJobHandler('contact.received', async (payload) => {
+  const template = renderContactMessageEmail({
+    messageId: payload.messageId,
+    name: payload.name,
+    email: payload.email,
+    ...(payload.phone !== undefined ? { phone: payload.phone } : {}),
+    subject: payload.subject,
+    message: payload.message,
+  });
+  await sendTemplateMail(payload.to, template, { replyTo: payload.replyTo });
 });

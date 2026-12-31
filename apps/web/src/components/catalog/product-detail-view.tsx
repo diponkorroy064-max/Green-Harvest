@@ -97,6 +97,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               <img
                 src={activeImage.url}
                 alt={displayTitle}
+                width={800}
+                height={600}
+                fetchPriority="high"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -133,6 +137,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   <img
                     src={img.url}
                     alt={`${displayTitle} ${idx + 1}`}
+                    width={200}
+                    height={200}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 </button>

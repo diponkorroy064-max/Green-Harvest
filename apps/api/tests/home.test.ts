@@ -247,18 +247,20 @@ describe('GET /api/home', () => {
     expect(body.bestSellers[0]?.id).toBe(topProduct.id);
     expect(body.bestSellers[0]?.soldQuantity).toBe('3.000');
 
-    // Farmers return ONLY farmName, district, productCount
+    // Farmers return ONLY farmName, district, productCount, isDemo
     expect(body.farmers).toEqual([
       {
         farmName: 'Padma Valley Farm',
         district: 'Rajshahi',
         productCount: 10,
+        isDemo: false,
       },
     ]);
 
-    // Latest reviews return first name ONLY
+    // Latest reviews return first name ONLY + isDemo flag
     expect(body.latestReviews.length).toBe(1);
     expect(body.latestReviews[0]?.reviewerFirstName).toBe('Nusrat');
+    expect((body.latestReviews[0] as unknown as { isDemo: boolean }).isDemo).toBe(false);
 
     // Non-orderable or other-city products never appear
     const rawJson = JSON.stringify(body);

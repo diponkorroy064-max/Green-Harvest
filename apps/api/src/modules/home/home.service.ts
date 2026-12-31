@@ -72,6 +72,7 @@ export interface HomeFarmerDto {
   farmName: string;
   district: string;
   productCount: number;
+  isDemo: boolean;
 }
 
 export interface HomeReviewDto {
@@ -82,6 +83,7 @@ export interface HomeReviewDto {
   productId: string;
   productTitle: string;
   productTitleBn: string;
+  isDemo: boolean;
   createdAt: Date;
 }
 
@@ -107,6 +109,7 @@ const HOME_PRODUCT_INCLUDE = {
   },
   farmer: {
     select: {
+      email: true,
       farmerProfile: {
         select: {
           farmName: true,
@@ -150,6 +153,10 @@ type HomeProductRow = Prisma.ProductGetPayload<{
 function extractFirstName(fullName: string): string {
   const first = fullName.trim().split(/\s+/)[0];
   return first && first.length > 0 ? first : 'Customer';
+}
+
+function isDemoEmail(email: string): boolean {
+  return email.trim().toLowerCase().endsWith('@greenharvest.demo');
 }
 
 function toHomeProductDto(product: HomeProductRow, now: Date): HomeProductDto {
@@ -357,6 +364,7 @@ export async function getHomeData(query: HomeQuery): Promise<HomeResponseDto> {
         farmName: fp.farmName,
         district: fp.district,
         productCount: 1,
+        isDemo: isDemoEmail(p.farmer.email),
       });
     }
   }
@@ -380,6 +388,7 @@ export async function getHomeData(query: HomeQuery): Promise<HomeResponseDto> {
             consumer: {
               select: {
                 name: true,
+                email: true,
               },
             },
             product: {
@@ -400,6 +409,7 @@ export async function getHomeData(query: HomeQuery): Promise<HomeResponseDto> {
     productId: r.productId,
     productTitle: r.product.title,
     productTitleBn: r.product.titleBn,
+    isDemo: isDemoEmail(r.consumer.email),
     createdAt: r.createdAt,
   }));
 

@@ -236,3 +236,53 @@ ${note ? `<p><strong>Note:</strong> ${escapeHtml(note)}</p>` : ''}`,
 
   return { subject, text, html };
 }
+
+export interface ContactMessageEmailInput {
+  messageId: string;
+  name: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+}
+
+function sanitizeHeaderLine(value: string): string {
+  return value.replaceAll(/[\r\n]+/g, ' ').trim();
+}
+
+export function renderContactMessageEmail(input: ContactMessageEmailInput): RenderedEmail {
+  const safeSubjectHeader = sanitizeHeaderLine(input.subject);
+  const subject = `[Green Harvest Contact] ${safeSubjectHeader}`;
+
+  const text = [
+    'New contact message received on Green Harvest:',
+    '',
+    `Message ID: ${input.messageId}`,
+    `Name: ${input.name}`,
+    `Email: ${input.email}`,
+    ...(input.phone ? [`Phone: ${input.phone}`] : []),
+    `Subject: ${input.subject}`,
+    '',
+    'Message:',
+    input.message,
+  ].join('\n');
+
+  const escapedMessageHtml = escapeHtml(input.message).replaceAll('\n', '<br />');
+
+  const html = wrapHtmlLayout(
+    'en',
+    'New Contact Message',
+    `<p>A new message was submitted through the Green Harvest contact form.</p>
+<ul>
+  <li><strong>Message ID:</strong> ${escapeHtml(input.messageId)}</li>
+  <li><strong>Name:</strong> ${escapeHtml(input.name)}</li>
+  <li><strong>Email:</strong> ${escapeHtml(input.email)}</li>
+  ${input.phone ? `<li><strong>Phone:</strong> ${escapeHtml(input.phone)}</li>` : ''}
+  <li><strong>Subject:</strong> ${escapeHtml(input.subject)}</li>
+</ul>
+<p><strong>Message:</strong></p>
+<p>${escapedMessageHtml}</p>`,
+  );
+
+  return { subject, text, html };
+}

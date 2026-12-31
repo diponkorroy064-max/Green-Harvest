@@ -24,8 +24,11 @@ export function HomeReviewsSection({ reviews }: HomeReviewsSectionProps) {
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {reviews.map((review) => (
           <Card key={review.id} className="flex flex-col">
-            <CardHeader className="flex-row items-center justify-between gap-2">
-              <CardTitle className="truncate text-sm">{review.reviewerFirstName}</CardTitle>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <CardTitle className="truncate text-sm">{review.reviewerFirstName}</CardTitle>
+                {review.isDemo ? <Badge variant="neutral">{t('demoBadge')}</Badge> : null}
+              </div>
               <Badge variant="warning">{'★'.repeat(review.rating)}</Badge>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col justify-between gap-2 text-sm">

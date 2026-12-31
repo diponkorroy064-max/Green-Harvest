@@ -225,6 +225,7 @@ export async function createTestContext(): Promise<TestContext> {
   process.env.SMTP_PORT = String(smtp.port);
   process.env.SMTP_USER = '';
   process.env.SMTP_PASS = '';
+  process.env.CONTACT_TO_EMAIL = 'support@greenharvest.local';
   process.env.CORS_ORIGINS = TEST_ORIGIN;
   process.env.JWT_ACCESS_SECRET = 'vitest-access-secret-at-least-32-characters';
   process.env.JWT_REFRESH_SECRET = 'vitest-refresh-secret-at-least-32-characters';
@@ -253,6 +254,7 @@ export async function createTestContext(): Promise<TestContext> {
     smtp.emails.length = 0;
     await prisma.$executeRawUnsafe(`
       TRUNCATE TABLE
+        "ContactMessage",
         "Review",
         "OrderStatusHistory",
         "OrderItem",

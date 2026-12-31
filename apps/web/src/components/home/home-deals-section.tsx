@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
-import { ProductCard } from '@/components/catalog/product-card';
 import type { HomeProduct } from '@/lib/home-api';
+import { DealCard } from './deal-card';
 import { SectionHeader } from './section-header';
 
 export interface HomeDealsSectionProps {
@@ -25,7 +25,7 @@ export function HomeDealsSection({ deals }: HomeDealsSectionProps) {
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {deals.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <DealCard key={product.id} product={product} />
         ))}
       </div>
     </section>

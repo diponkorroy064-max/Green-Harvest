@@ -1,11 +1,33 @@
-import { useTranslations } from 'next-intl';
-import { setRequestLocale } from 'next-intl/server';
+import type { Metadata } from 'next';
+import { hasLocale, useTranslations } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense, use } from 'react';
 import { CatalogBrowser } from '@/components/catalog/catalog-browser';
 import { LoadingState } from '@/components/ui';
+import { routing } from '@/i18n/routing';
 
 interface ProductsPageProps {
   params: Promise<{ locale: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const resolvedLocale = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+  const t = await getTranslations({ locale: resolvedLocale, namespace: 'Metadata' });
+
+  return {
+    title: t('productsTitle'),
+    description: t('productsDescription'),
+    openGraph: {
+      title: t('productsTitle'),
+      description: t('productsDescription'),
+      type: 'website',
+    },
+  };
 }
 
 export default function ProductsPage({ params }: ProductsPageProps) {

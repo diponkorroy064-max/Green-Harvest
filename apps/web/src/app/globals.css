@@ -29,3 +29,12 @@ body {
   background-color: var(--color-surface);
   color: var(--color-ink);
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

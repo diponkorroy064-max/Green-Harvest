@@ -22,7 +22,10 @@ export function HomeFarmersSection({ farmers }: HomeFarmersSectionProps) {
         {farmers.map((farmer) => (
           <Card key={`${farmer.farmName}-${farmer.district}`}>
             <CardHeader>
-              <CardTitle className="text-base">{farmer.farmName}</CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base">{farmer.farmName}</CardTitle>
+                {farmer.isDemo ? <Badge variant="neutral">{t('demoBadge')}</Badge> : null}
+              </div>
               <CardDescription>{farmer.district}</CardDescription>
               <div className="mt-2">
                 <Badge variant="brand">

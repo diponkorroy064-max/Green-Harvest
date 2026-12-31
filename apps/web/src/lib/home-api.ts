@@ -53,6 +53,7 @@ export interface HomeFarmer {
   farmName: string;
   district: string;
   productCount: number;
+  isDemo: boolean;
 }
 
 export interface HomeReview {
@@ -63,6 +64,7 @@ export interface HomeReview {
   productId: string;
   productTitle: string;
   productTitleBn: string;
+  isDemo: boolean;
   createdAt: string;
 }
 

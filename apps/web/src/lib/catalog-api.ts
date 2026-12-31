@@ -91,6 +91,12 @@ export interface CatalogListResponse {
 export interface CatalogQueryInput {
   city?: string;
   category?: string;
+  categories?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  grade?: string;
+  onSale?: boolean;
+  harvestedWithinDays?: number;
   search?: string;
   sort?: CatalogSort;
   page?: number;
@@ -116,7 +122,18 @@ export async function fetchPublicCategories(): Promise<PublicCategory[]> {
 export async function fetchCatalogProducts(query: CatalogQueryInput): Promise<CatalogListResponse> {
   const params = new URLSearchParams();
   if (query.city) params.set('city', query.city);
-  if (query.category) params.set('category', query.category);
+  if (query.categories && query.categories.length > 0) {
+    params.set('category', query.categories.join(','));
+  } else if (query.category) {
+    params.set('category', query.category);
+  }
+  if (query.minPrice !== undefined) params.set('minPrice', String(query.minPrice));
+  if (query.maxPrice !== undefined) params.set('maxPrice', String(query.maxPrice));
+  if (query.grade) params.set('grade', query.grade);
+  if (query.onSale) params.set('onSale', 'true');
+  if (query.harvestedWithinDays !== undefined) {
+    params.set('harvestedWithinDays', String(query.harvestedWithinDays));
+  }
   if (query.search) params.set('search', query.search);
   if (query.sort) params.set('sort', query.sort);
   if (query.page && query.page > 1) params.set('page', String(query.page));

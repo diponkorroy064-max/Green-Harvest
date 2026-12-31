@@ -23,9 +23,16 @@ export function HomeFreshHarvestSection({ freshHarvest }: HomeFreshHarvestSectio
         actionLabel={t('viewAll')}
       />
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        role="region"
+        aria-label={t('freshHarvestTitle')}
+        tabIndex={0}
+        className="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      >
         {freshHarvest.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <div key={product.id} className="w-[260px] shrink-0 snap-start sm:w-[280px]">
+            <ProductCard product={product} />
+          </div>
         ))}
       </div>
     </section>

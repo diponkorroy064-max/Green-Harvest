@@ -33,6 +33,11 @@ export function AdminNav() {
       label: t('navPayouts'),
       active: pathname.startsWith('/admin/payouts'),
     },
+    {
+      href: '/admin/messages',
+      label: t('navMessages'),
+      active: pathname.startsWith('/admin/messages'),
+    },
   ];
 
   const isDemoAdmin = user?.email.toLowerCase() === DEMO_ADMIN_EMAIL;

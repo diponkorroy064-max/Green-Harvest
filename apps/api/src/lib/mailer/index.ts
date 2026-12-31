@@ -8,6 +8,7 @@ export interface SendMailOptions {
   subject: string;
   text: string;
   html: string;
+  replyTo?: string;
 }
 
 function createTransporter(): Transporter<SentMessageInfo> {
@@ -43,6 +44,7 @@ export async function sendMail(options: SendMailOptions): Promise<SentMessageInf
   const info = await mailerTransporter.sendMail({
     from: env.SMTP_FROM,
     to: options.to,
+    ...(options.replyTo ? { replyTo: options.replyTo } : {}),
     subject: options.subject,
     text: options.text,
     html: options.html,
@@ -59,12 +61,14 @@ export async function sendMail(options: SendMailOptions): Promise<SentMessageInf
 export async function sendTemplateMail(
   to: string | string[],
   template: RenderedEmail,
+  options?: { replyTo?: string },
 ): Promise<SentMessageInfo> {
   return sendMail({
     to,
     subject: template.subject,
     text: template.text,
     html: template.html,
+    ...(options?.replyTo ? { replyTo: options.replyTo } : {}),
   });
 }
 

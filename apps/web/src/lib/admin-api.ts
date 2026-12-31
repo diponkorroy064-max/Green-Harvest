@@ -263,3 +263,59 @@ export async function adminMarkPayoutPaid(
   );
   return data.payout;
 }
+
+export type ContactMessageStatus = 'NEW' | 'RESOLVED';
+
+export interface AdminContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  subject: string;
+  message: string;
+  status: ContactMessageStatus;
+  createdAt: string;
+  isMasked: boolean;
+}
+
+export interface PaginatedAdminContactMessagesResponse {
+  items: AdminContactMessage[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export async function fetchAdminContactMessages(query?: {
+  status?: ContactMessageStatus;
+  page?: number;
+  limit?: number;
+}): Promise<PaginatedAdminContactMessagesResponse> {
+  const params = new URLSearchParams();
+  if (query?.status) params.set('status', query.status);
+  if (query?.page && query.page > 1) params.set('page', String(query.page));
+  if (query?.limit) params.set('limit', String(query.limit));
+  const qs = params.toString();
+  return apiFetch<PaginatedAdminContactMessagesResponse>(
+    qs ? `/api/contact?${qs}` : '/api/contact',
+    { method: 'GET' },
+  );
+}
+
+export async function fetchAdminContactMessage(id: string): Promise<AdminContactMessage> {
+  const data = await apiFetch<{ contactMessage: AdminContactMessage }>(
+    `/api/contact/${encodeURIComponent(id)}`,
+    { method: 'GET' },
+  );
+  return data.contactMessage;
+}
+
+export async function resolveAdminContactMessage(id: string): Promise<AdminContactMessage> {
+  const data = await apiFetch<{ contactMessage: AdminContactMessage }>(
+    `/api/contact/${encodeURIComponent(id)}/resolve`,
+    { method: 'PATCH' },
+  );
+  return data.contactMessage;
+}

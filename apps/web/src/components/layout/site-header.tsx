@@ -63,6 +63,20 @@ export function SiteHeader() {
           </Link>
 
           <Link
+            href="/about"
+            className="text-sm font-medium text-ink-muted transition-colors hover:text-brand-800"
+          >
+            {tNav('about')}
+          </Link>
+
+          <Link
+            href="/contact"
+            className="text-sm font-medium text-ink-muted transition-colors hover:text-brand-800"
+          >
+            {tNav('contact')}
+          </Link>
+
+          <Link
             href="/cart"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-brand-800"
           >
@@ -140,6 +154,22 @@ export function SiteHeader() {
               className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50"
             >
               {tNav('catalog')}
+            </Link>
+
+            <Link
+              href="/about"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50"
+            >
+              {tNav('about')}
+            </Link>
+
+            <Link
+              href="/contact"
+              onClick={() => setMenuOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-brand-50"
+            >
+              {tNav('contact')}
             </Link>
 
             <Link
